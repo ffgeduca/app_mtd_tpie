@@ -40,4 +40,8 @@ Thumbs.db
 ejemplos_alumnos
 ejemplos_alumnos/**
 
+# Soluciones docentes locales
+soluciones_docentes
+soluciones_docentes/**
+
 CHANGELOG.md

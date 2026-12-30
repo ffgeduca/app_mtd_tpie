@@ -66,6 +66,12 @@ Los despliegues en la nube (GitHub Pages, Cloudflare Workers y Firebase Hosting)
 
 ---
 
+## Material complementario para profesorado
+
+Para preservar la utilidad didáctica de la herramienta en el aula, este repositorio público no incluye soluciones cerradas. Si eres docente y deseas disponer de un paquete de ejemplos `.json` resueltos para pruebas o proyecciones en clase, puedes solicitarlo escribiendo a [info@ffgeduca.org](mailto:info@ffgeduca.org).
+
+---
+
 ## Autoría y licencia
 
 Publicado por **ffgeduca** bajo licencia **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**.

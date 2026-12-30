@@ -19,3 +19,6 @@ Thumbs.db
 
 # Archivos de ejemplo y correcciones locales de alumnos
 ejemplos_alumnos/
+
+# Soluciones docentes locales (excluidas de Git y despliegues web)
+soluciones_docentes/

@@ -20,6 +20,8 @@
       "firebase-debug.*.log",
       "ejemplos_alumnos",
       "ejemplos_alumnos/**",
+      "soluciones_docentes",
+      "soluciones_docentes/**",
       "CHANGELOG.md"
     ],
     "cleanUrls": true,
