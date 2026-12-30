@@ -30,7 +30,7 @@ Antes de modificar validaciones o formularios, conserva siempre estos invariante
 - **Verificación con `Iadm` declarada y redondeo conservador:** `Iz = floor1(Iadm * fAgrup)` (redondeo a la décima inferior) mediante `floor1()` y `calcIz()`. En Fase 4 (DI) se valida `Ib_DI ≤ IGA ≤ Iz_DI` y, en suministro único con CPM, `In_fusible ≤ 0,91 · Iz_DI`. En Fase 5 (circuitos) se exige `iadmA > 0` y `0,1 ≤ fAgrup ≤ 1` cuando `agrup > 1`, validando `Ib ≤ PIA ≤ Iz` sin límites ocultos extraídos de tablas UNE.
 - **Pila de modales con `Escape`:** el modal de consulta normativa `#normativa-modal` (`<dialog>`) puede abrirse desde dentro de `#chuleta-modal`. Al pulsar `Escape` debe cerrarse únicamente el modal superior y devolverse el foco al elemento disparador sin perder el estado ni el desplazamiento.
 
-## 4. Fuentes normativas y propiedad intelectual (enfoque A puro)
+## 4. Fuentes normativas y propiedad intelectual
 
 - **Prohibición absoluta de tablas UNE o de fabricantes:** está terminantemente prohibido introducir en `rebt_data.js`, `app.js` o la interfaz tablas numéricas o valores extraídos sistemáticamente de normas `UNE` / `IEC`, manuales editoriales o documentación comercial de fabricantes. La verificación térmica parte siempre de la `Iadm` y el `f_agrup` consultados y declarados por el alumnado.
 - **Trazabilidad en `FUENTES.md`:** cualquier constante o tabla añadida a `rebt_data.js` debe registrarse en `FUENTES.md` indicando fuente oficial, apartado/tabla, fecha de consulta (`NORMATIVE_REVIEW_DATE`) y clasificación (`reproducible BOE`, `enlace/paráfrasis guía ministerial` o `solo citable UNE/distribuidora`).

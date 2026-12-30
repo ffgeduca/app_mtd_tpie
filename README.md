@@ -4,7 +4,7 @@
 
 Recurso educativo abierto y aplicación web interactiva *offline* para guiar paso a paso la elaboración, verificación normativa y exportación de la **Memoria Técnica de Diseño (MTD)** y del **Certificado de Instalación Eléctrica (CIE)** en Castilla-La Mancha conforme al Reglamento Electrotécnico para Baja Tensión (**REBT, RD 842/2002**) y sus Instrucciones Técnicas Complementarias (**ITC-BT**).
 
-**Enfoque A puro (sin tablas UNE ni de fabricantes incrustadas):** la aplicación no incluye ni reproduce tablas de normas `UNE` / `IEC`, editoriales ni catálogos comerciales. En las Fases 4 y 5, el alumnado consulta `Iadm` y `f_agrup` en la norma vigente `UNE-HD 60364-5-52` (40 °C en aire / 25 °C enterrado) o en su manual del REBT de clase (Paraninfo, Marcombo) y los introduce para su comprobación matemática con redondeo conservador de `Iz`. Consulta la trazabilidad completa en [FUENTES.md](FUENTES.md).
+**Consulta externa de intensidades admisibles (sin tablas UNE ni de fabricantes incrustadas):** la aplicación no incluye ni reproduce tablas de normas `UNE` / `IEC`, editoriales ni catálogos comerciales. En las fases 4 y 5, el alumnado consulta `Iadm` y `f_agrup` en la norma vigente `UNE-HD 60364-5-52` (40 °C en aire / 25 °C enterrado) o en su manual del REBT de clase (Paraninfo, Marcombo) y los introduce para su comprobación matemática con redondeo conservador de `Iz`. Consulta la trazabilidad completa en [FUENTES.md](FUENTES.md).
 
 Diseñado para el módulo profesional **Técnicas y Procesos en Instalaciones Eléctricas (TPIE)** del Ciclo Formativo de Grado Superior en **Sistemas Electrotécnicos y Automatizados** (IES Justo Millán, Hellín).
 

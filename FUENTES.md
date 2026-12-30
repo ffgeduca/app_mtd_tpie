@@ -3,7 +3,7 @@
 > Autoría y licencia del código y documentación original: **ffgeduca · CC BY-NC-SA 4.0** (ver [LICENSE](LICENSE) y [README.md](README.md)).  
 > Última revisión normativa registrada en la aplicación: **`2026-12-30`**.
 
-Este documento aplica el **enfoque A puro** en materia de propiedad intelectual: el repositorio no incluye, no transcribe ni distribuye tablas de normas técnicas de terceros (`UNE` / `IEC`), publicaciones editoriales ni catálogos de fabricantes. La verificación térmica de la derivación individual (DI) y de los circuitos interiores se realiza a partir de los valores declarados por el alumnado tras consultar su referencia normativa vigente.
+Este documento aplica un **modelo de verificación sin tablas de terceros** en materia de propiedad intelectual: el repositorio no incluye, no transcribe ni distribuye tablas de normas técnicas de terceros (`UNE` / `IEC`), publicaciones editoriales ni catálogos de fabricantes. La verificación térmica de la derivación individual (DI) y de los circuitos interiores se realiza a partir de los valores declarados por el alumnado tras consultar su referencia normativa vigente.
 
 ---
 
