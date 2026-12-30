@@ -1,8 +1,10 @@
-# Asistente Interactivo MTD y CIE · Castilla-La Mancha (REBT)
+# Asistente interactivo MTD y CIE · Castilla-La Mancha (REBT)
 
-> **Aviso de versión preliminar (`v0.1.0-alpha.8`):** Este proyecto se encuentra en una fase temprana de desarrollo y **aún no ha sido contrastado exhaustivamente** en todos los supuestos y casos prácticos. Puede contener imprecisiones o ajustes pendientes; utilízalo como apoyo didáctico verificando siempre los cálculos y criterios frente a la normativa vigente (REBT, ITC-BT y guías técnicas) y las indicaciones del profesorado.
+> **Aviso de versión preliminar (`v0.2.0-alpha.1`) · Última revisión normativa: `2026-12-30`:** Este proyecto tiene **carácter educativo** (herramienta de predimensionado y aprendizaje docente) y **no sustituye a un instalador autorizado ni a un técnico competente**. Cubre comprobaciones básicas de sección mínima, caída de tensión y coordinación térmica con la `Iadm` declarada por el alumno; **no verifica automáticamente** el poder de corte/cortocircuito, la sección de neutro por armónicos ni factores térmicos de terreno o temperatura distintos de los introducidos.
 
 Recurso educativo abierto y aplicación web interactiva *offline* para guiar paso a paso la elaboración, verificación normativa y exportación de la **Memoria Técnica de Diseño (MTD)** y del **Certificado de Instalación Eléctrica (CIE)** en Castilla-La Mancha conforme al Reglamento Electrotécnico para Baja Tensión (**REBT, RD 842/2002**) y sus Instrucciones Técnicas Complementarias (**ITC-BT**).
+
+**Enfoque A puro (sin tablas UNE ni de fabricantes incrustadas):** la aplicación no incluye ni reproduce tablas de normas `UNE` / `IEC`, editoriales ni catálogos comerciales. En las Fases 4 y 5, el alumnado consulta `Iadm` y `f_agrup` en la norma vigente `UNE-HD 60364-5-52` (40 °C en aire / 25 °C enterrado) o en su manual del REBT de clase (Paraninfo, Marcombo) y los introduce para su comprobación matemática con redondeo conservador de `Iz`. Consulta la trazabilidad completa en [FUENTES.md](FUENTES.md).
 
 Diseñado para el módulo profesional **Técnicas y Procesos en Instalaciones Eléctricas (TPIE)** del Ciclo Formativo de Grado Superior en **Sistemas Electrotécnicos y Automatizados** (IES Justo Millán, Hellín).
 
@@ -30,12 +32,14 @@ Diseñado para el módulo profesional **Técnicas y Procesos en Instalaciones El
 
 - `index.html`: interfaz principal de la aplicación y recorrido por fases.
 - `styles.css`: estilos visuales y maquetación adaptada a pantalla e impresión.
-- `rebt_data.js`: tablas reglamentarias del REBT, Guías Técnicas, glosario y generador de supuestos.
+- `rebt_data.js`: constantes reglamentarias oficiales del BOE, tablas de tubos de la `ITC-BT-21`, referencias *offline*, glosario y generador de supuestos (sin tablas UNE ni de fabricantes).
 - `unifilar.js`: motor gráfico vectorial (SVG) y exportador CAD (DXF AC1009 / PNG) bajo norma IEC 60617.
-- `app.js`: lógica de validación normativa, cálculo de parámetros eléctricos, pistas escalonadas, auditoría final y registro de Service Worker.
+- `app.js`: lógica de validación normativa, cálculo de parámetros eléctricos con `Iadm` y `f_agrup` declarados por el alumno, pistas escalonadas, auditoría final y registro de Service Worker.
 - `manifest.webmanifest`, `sw.js` e `icons/`: configuración PWA con rutas relativas (`./`) para instalación desde GitHub Pages / HTTPS y actualización limpia entre versiones.
 - `dist/Asistente_MTD_CIE_CLM_Alumnos.html`: versión autocontenida en un único archivo HTML (CSS, JS e icono SVG incrustados) lista para entregar al alumnado.
+- `FUENTES.md`: registro estructurado de fuentes normativas por tabla/constante y ejemplos de comprobación manual.
 - `ARCHITECTURE.md`: guía técnica de arquitectura, invariantes de cálculo REBT y mantenimiento del proyecto.
+- `AGENTS.md`: guía operativa para colaboradores y agentes de mantenimiento.
 - `wrangler.jsonc` y `.assetsignore`: configuración de despliegue de la versión multiarchivo en Cloudflare Workers (`mtd-jccm`), excluyendo `dist/` y la documentación.
 - `firebase.json`, `.firebaserc` y `.github/workflows/`: configuración de despliegue en Firebase Hosting (`mtd-jccm`) y automatización mediante GitHub Actions.
 - `.gitignore`: exclusión de cachés locales, logs de CLI y archivos temporales sin ignorar `dist/`.
@@ -69,5 +73,7 @@ Publicado por **ffgeduca** bajo licencia **Creative Commons Atribución-NoComerc
 - **Reconocimiento (BY):** debes citar adecuadamente la autoría (`ffgeduca`), enlazar a la licencia e indicar si se han realizado modificaciones.
 - **No comercial (NC):** no se permite el uso de este material ni de sus derivados con fines comerciales.
 - **Compartir igual (SA):** si remezclas, adaptas o construyes sobre este material, debes distribuir tu contribución bajo la misma licencia **CC BY-NC-SA 4.0**.
+
+**Exclusión de derechos de terceros:** la licencia **CC BY-NC-SA 4.0** se aplica exclusivamente al código fuente y a los materiales didácticos originales de **ffgeduca**. Este repositorio no incluye ni concede derechos ni autoriza obras derivadas sobre textos o tablas de normas técnicas de terceros (`UNE` / `IEC`), publicaciones editoriales ni documentación de fabricantes.
 
 Consulta el texto legal completo en: [https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es)

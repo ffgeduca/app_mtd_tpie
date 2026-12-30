@@ -26,6 +26,8 @@ node_modules/**
 # Documentación del repositorio y paquete offline autocontenido
 README.md
 ARCHITECTURE.md
+AGENTS.md
+FUENTES.md
 LICENSE
 dist
 dist/**
@@ -37,3 +39,5 @@ Thumbs.db
 # Archivos de ejemplo y correcciones locales de alumnos
 ejemplos_alumnos
 ejemplos_alumnos/**
+
+CHANGELOG.md

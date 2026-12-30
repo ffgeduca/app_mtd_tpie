@@ -22,13 +22,13 @@
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <h1>Asistente Interactivo · MTD y CIE de Castilla-La Mancha (REBT) <span id="app-version-pill" class="version-pill">v0.1.0-alpha.8</span></h1>
+        <h1>Asistente interactivo · MTD y CIE de Castilla-La Mancha (REBT) <span id="app-version-pill" class="version-pill">v0.2.0-alpha.1</span></h1>
         <p>Recorrido guiado paso a paso en 7 fases con verificación normativa y exportación para taller</p>
       </div>
       <div class="header-actions">
         <span id="score-pill" class="score-pill">Puntuación: 0 / 700 pts</span>
         <span id="save-badge" class="save-badge"></span>
-        <button type="button" class="btn btn-header" id="btn-open-chuleta">Chuleta REBT y Glosario</button>
+        <button type="button" class="btn btn-header" id="btn-open-chuleta">Chuleta REBT y glosario</button>
         <button type="button" class="btn btn-header" id="btn-export-json">Exportar .JSON</button>
         <label class="btn btn-header" for="input-import-json" style="cursor:pointer;">
           Importar .JSON
@@ -57,29 +57,38 @@
         para trasladarlos a <code>Plantilla_MTD_CLM_Taller.docx</code> y <code>Plantilla_CIE_CLM_Taller.docx</code>.
       </p>
 
+      <div class="alert alert-warn disclaimer-box" role="note" aria-label="Aviso de carácter educativo y límites de alcance">
+        <strong>Aviso de uso educativo y alcance de la herramienta:</strong>
+        <ul>
+          <li><strong>Carácter educativo:</strong> herramienta de predimensionado y aprendizaje docente; no sustituye a un instalador autorizado ni a un técnico competente.</li>
+          <li><strong>Alcance y límites:</strong> cubre comprobaciones básicas de sección mínima, caída de tensión y coordinación térmica con la <code>Iadm</code> declarada por el alumno; <strong>no verifica automáticamente</strong> el poder de corte/cortocircuito, la sección de neutro por armónicos ni factores térmicos de terreno o temperatura distintos de los introducidos.</li>
+          <li><strong>Última revisión normativa:</strong> <strong id="home-review-date">2026-12-30</strong>. Esta aplicación no incrusta tablas de normas UNE ni de fabricantes: consulta <code>Iadm</code> y <code>f_agrup</code> en tu referencia normativa vigente.</li>
+        </ul>
+      </div>
+
       <div class="mode-grid">
         <!-- Modo 1: Supuestos guiados anti-copia -->
         <div class="mode-card">
-          <h3>1. Modo Supuestos Guiados (anti-copia)</h3>
+          <h3>1. Modo supuestos guiados (anti-copia)</h3>
           <p>
             Elige un tipo de instalación de taller. Cada vez que generes un supuesto, la aplicación variará superficie, longitudes de línea,
             receptores o resistencia de tierra para que calcules tus propios resultados.
           </p>
           <div class="scenario-pills" id="scenario-pills">
             <button type="button" class="scenario-btn active" data-tpl="viv_basica">
-              <strong>Vivienda Electrificación Básica</strong>
+              <strong>Vivienda electrificación básica</strong>
               <span>Piso en bloque · Contadores concentrados · Baño BT-27</span>
             </button>
             <button type="button" class="scenario-btn" data-tpl="viv_elevada">
-              <strong>Vivienda Electrificación Elevada</strong>
-              <span>Unifamiliar · Aire acond. + Secadora · Baño BT-27</span>
+              <strong>Vivienda electrificación elevada</strong>
+              <span>Unifamiliar · Aire acond. + secadora · Baño BT-27</span>
             </button>
             <button type="button" class="scenario-btn" data-tpl="local_oficina">
-              <strong>Pequeña Oficina / Local (no LPC)</strong>
+              <strong>Pequeña oficina / local (no LPC)</strong>
               <span>Mín. 100 W/m² · Alumbrado descarga (×1,8) · Aforo</span>
             </button>
             <button type="button" class="scenario-btn" data-tpl="garaje_nat">
-              <strong>Garaje Vent. Natural (≤ 5 plazas)</strong>
+              <strong>Garaje vent. natural (≤ 5 plazas)</strong>
               <span>10 W/m² (mín. 3 450 W) · Cables BT-29 Anexo III</span>
             </button>
           </div>
@@ -126,7 +135,8 @@
       <span><strong>Práctica de taller</strong> · 1.º CFGS Sistemas Electrotécnicos y Automatizados (TPIE) · IES Justo Millán (Hellín, Castilla-La Mancha)</span>
       <span class="tag-no-real">Uso exclusivamente académico · No introducir datos reales de personas ni empresas</span>
     </div>
-    <p class="footer-license">Versión <strong id="footer-version">v0.1.0-alpha.8</strong> · Licencia CC BY-NC-SA 4.0 · Recurso educativo abierto sin ánimo de lucro publicado por ffgeduca. Se permite su uso, copia, adaptación y difusión con fines docentes o no comerciales, citando a ffgeduca y compartiendo cualquier obra derivada bajo esta misma licencia. Prohibido su uso comercial.</p>
+    <p class="footer-disclaimer"><strong>Carácter educativo:</strong> herramienta de predimensionado y aprendizaje docente; no sustituye a un instalador autorizado ni a un técnico competente. <strong>Alcance y límites:</strong> comprueba sección mínima, caída de tensión y coordinación térmica con la <code>Iadm</code> declarada; no verifica automáticamente el poder de corte/cortocircuito, la sección de neutro por armónicos ni factores térmicos de terreno o temperatura distintos de los introducidos. <strong>Última revisión normativa:</strong> <strong id="footer-review-date">2026-12-30</strong>.</p>
+    <p class="footer-license">Versión <strong id="footer-version">v0.2.0-alpha.1</strong> · Licencia CC BY-NC-SA 4.0 · Recurso educativo abierto sin ánimo de lucro publicado por ffgeduca. La licencia cubre exclusivamente el código fuente y los materiales originales de ffgeduca (excluidas normas técnicas UNE/IEC, publicaciones editoriales o catálogos de fabricantes). Prohibido su uso comercial.</p>
     <div class="footer-theme-row no-print">
       <button type="button" id="btn-theme-toggle" class="theme-toggle-btn" aria-pressed="false" title="Alternar entre modo claro y modo oscuro sutil">
         <span class="theme-toggle-icon" aria-hidden="true">☾</span>
@@ -139,20 +149,38 @@
   <div id="chuleta-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="chuleta-title">
     <div class="modal-box">
       <div class="modal-header">
-        <strong id="chuleta-title">Chuleta REBT · Guías Técnicas de Aplicación y Glosario</strong>
+        <strong id="chuleta-title">Chuleta REBT · normativa vigente y glosario</strong>
         <button type="button" class="btn btn-sm" id="btn-close-chuleta">Cerrar ✕</button>
       </div>
       <div class="modal-tabs" id="chuleta-tabs" role="tablist" aria-label="Secciones de la chuleta REBT">
-        <button type="button" class="modal-tab active" role="tab" aria-selected="true" data-tab="bt10">BT-10 y Límites ΔU</button>
-        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="bt25">BT-25 Viviendas</button>
-        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="bt21">BT-21 Tubos y BT-19</button>
-        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="protecciones">BT-17 / TT / Baños / UNE</button>
+        <button type="button" class="modal-tab active" role="tab" aria-selected="true" data-tab="bt10">BT-10 y límites ΔU</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="bt25">BT-25 viviendas</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="bt21">BT-21 tubos y criterio Iadm</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="protecciones">BT-17 / TT / baños / UNE</button>
         <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="glosario">Glosario</button>
-        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="errores">Top 10 Errores CLM</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="errores">Top 10 de errores en CLM</button>
       </div>
       <div class="modal-body" id="chuleta-body" role="tabpanel" tabindex="0" aria-labelledby="chuleta-title"></div>
     </div>
   </div>
+
+  <!-- MODAL DE CONSULTA NORMATIVA (BOE REBT) -->
+  <dialog id="normativa-modal" class="normativa-dialog" closedby="any" aria-labelledby="normativa-modal-title">
+    <div class="normativa-dialog-inner">
+      <div class="modal-header">
+        <h2 id="normativa-modal-title" class="normativa-title">Consulta normativa del REBT</h2>
+        <button type="button" class="btn btn-sm" id="btn-close-normativa">Cerrar ✕</button>
+      </div>
+      <div class="modal-body" id="normativa-body" tabindex="0"></div>
+      <div class="normativa-footer">
+        <span class="normativa-boe-note">El servidor del BOE restringe la vista incrustada en marco externo; consulta aquí la ficha reglamentaria sin conexión o abre la página exacta en nueva pestaña.</span>
+        <div class="normativa-footer-actions">
+          <a id="normativa-boe-link" class="btn btn-sm btn-primary" href="#" target="_blank" rel="noopener noreferrer">Abrir en el BOE oficial ↗</a>
+          <button type="button" class="btn btn-sm" id="btn-close-normativa-footer">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <script src="./rebt_data.js"></script>
   <script src="./unifilar.js"></script>

@@ -7,8 +7,8 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "v0.1.0-alpha.8";
-  const STATE_SCHEMA_VERSION = 2;
+  const APP_VERSION = "v0.2.0-alpha.1";
+  const STATE_SCHEMA_VERSION = 3;
   const STORAGE_KEY = "mtd_clm_tpie_app_v1";
   const THEME_STORAGE_KEY = "mtd_clm_tpie_theme_v1";
   const DATA = window.REBT_DATA;
@@ -135,6 +135,7 @@
         diMaterial: "",
         diAislamiento: "",
         diMetodo: "",
+        diIadmA: "",
         diLongitud: "",
         diCdt: "",
         diTubo: "",
@@ -197,6 +198,18 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function renderNormChip(refId, label) {
+    const ref = DATA.NORMATIVA_REFS && DATA.NORMATIVA_REFS[refId];
+    if (!ref) return "";
+    const text = label || ref.itc;
+    return `<button type="button" class="norm-chip no-print" data-norm-ref="${esc(refId)}" title="Ver ficha de ${esc(ref.itc)} (${esc(ref.apartado)}) y enlace al BOE">${esc(text)}</button>`;
+  }
+
+  function renderNormChips(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return "";
+    return `<span class="norm-chips no-print">${ids.map(id => renderNormChip(id)).join("")}</span>`;
   }
 
   function calcTotalPotenciaInstalada() {
@@ -348,7 +361,34 @@
       ? raw.receptors.map(r => Object.assign({}, r))
       : base.receptors;
     merged.circuits = Array.isArray(raw.circuits)
-      ? raw.circuits.map(c => Object.assign({}, c, { descarga: isDescargaActive(c) }))
+      ? raw.circuits.map(c => {
+          const iadmA = (c.iadmA !== undefined && c.iadmA !== null) ? String(c.iadmA) : "";
+          let agrup = "1";
+          let fAgrup = "1";
+          if (c.agrup !== undefined && c.agrup !== null && String(c.agrup).trim() !== "") {
+            const nAgr = Math.max(1, Math.round(num(c.agrup, 1)));
+            agrup = String(nAgr);
+            fAgrup = nAgr <= 1
+              ? "1"
+              : ((c.fAgrup !== undefined && c.fAgrup !== null) ? String(c.fAgrup) : "");
+          } else {
+            // Compatibilidad con estados previos (esquema ≤ 2) donde fAgrup almacenaba n.º de circuitos
+            const legacyVal = num(c.fAgrup, 1);
+            if (legacyVal > 1) {
+              agrup = String(Math.round(legacyVal));
+              fAgrup = "";
+            } else if (legacyVal > 0 && legacyVal < 1) {
+              agrup = "2";
+              fAgrup = String(legacyVal);
+            }
+          }
+          return Object.assign({}, c, {
+            iadmA,
+            agrup,
+            fAgrup,
+            descarga: isDescargaActive(c)
+          });
+        })
       : base.circuits;
     merged.cuadro.diferenciales = (raw.cuadro && Array.isArray(raw.cuadro.diferenciales) && raw.cuadro.diferenciales.length > 0)
       ? raw.cuadro.diferenciales.map(d => Object.assign({}, d))
@@ -382,14 +422,15 @@
     return anyChanged;
   }
 
-  function getIadm(seccion, material, aislamiento, fases) {
-    const row = DATA.IADM_CU[String(seccion)];
-    if (!row) return 0;
-    const isXlpe = String(aislamiento || "").includes("0,6/1");
-    const is3F = fases === "Trifásica";
-    let base = isXlpe ? (is3F ? row.xlpe3 : row.xlpe2) : (is3F ? row.pvc3 : row.pvc2);
-    if (material === "Al") base = base * 0.78;
-    return round2(base);
+  function floor1(v) {
+    return Math.floor(num(v, 0) * 10 + 1e-9) / 10;
+  }
+
+  function calcIz(iadmA, fAgrup = 1) {
+    const iadm = num(iadmA, 0);
+    const f = num(fAgrup, 1);
+    if (iadm <= 0 || f <= 0) return 0;
+    return floor1(iadm * f);
   }
 
   function getMinTube(seccion, nCond, metodoId) {
@@ -564,7 +605,7 @@
         const ref = DATA.CIRCUITOS_BT25[code];
         return {
           codigo: code, nombre: ref.nombre, potenciaW: potMap[code],
-          tension: 230, fases: "Monofásica", intensidad: "", fAgrup: "1",
+          tension: 230, fases: "Monofásica", intensidad: "", iadmA: "", agrup: "1", fAgrup: "1",
           seccion: "", seccionN: "", seccionPE: "", material: "Cu",
           aislamiento: "450/750 V", metodo: "tubo_empotrado",
           longitud: String(lens[code] || 15), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: false
@@ -578,7 +619,7 @@
         const ref = DATA.CIRCUITOS_BT25[code];
         return {
           codigo: code, nombre: ref.nombre, potenciaW: potMap[code],
-          tension: 230, fases: "Monofásica", intensidad: "", fAgrup: "1",
+          tension: 230, fases: "Monofásica", intensidad: "", iadmA: "", agrup: "1", fAgrup: "1",
           seccion: "", seccionN: "", seccionPE: "", material: "Cu",
           aislamiento: "450/750 V", metodo: "tubo_empotrado",
           longitud: String(lens[code] || 16), cdtPct: "", pia: "", tubo: "", diffIdx: i >= 5 ? 1 : 0, descarga: false
@@ -587,16 +628,16 @@
     }
     if (sc.templateId === "local_oficina") {
       return [
-        { codigo: "L1", nombre: "L1 · Alumbrado oficina", potenciaW: 600, tension: 230, fases: "Monofásica", intensidad: "", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "450/750 V", metodo: "tubo_empotrado", longitud: String(lens.L1 || 18), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: true },
-        { codigo: "L2", nombre: "L2 · Puestos informáticos y tomas", potenciaW: 2500, tension: 230, fases: "Monofásica", intensidad: "", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "450/750 V", metodo: "tubo_empotrado", longitud: String(lens.L2 || 20), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: false },
-        { codigo: "L3", nombre: "L3 · Climatización oficina", potenciaW: 2600, tension: 230, fases: "Monofásica", intensidad: "", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "450/750 V", metodo: "tubo_superficie", longitud: String(lens.L3 || 16), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: false }
+        { codigo: "L1", nombre: "L1 · Alumbrado oficina", potenciaW: 600, tension: 230, fases: "Monofásica", intensidad: "", iadmA: "", agrup: "1", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "450/750 V", metodo: "tubo_empotrado", longitud: String(lens.L1 || 18), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: true },
+        { codigo: "L2", nombre: "L2 · Puestos informáticos y tomas", potenciaW: 2500, tension: 230, fases: "Monofásica", intensidad: "", iadmA: "", agrup: "1", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "450/750 V", metodo: "tubo_empotrado", longitud: String(lens.L2 || 20), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: false },
+        { codigo: "L3", nombre: "L3 · Climatización oficina", potenciaW: 2600, tension: 230, fases: "Monofásica", intensidad: "", iadmA: "", agrup: "1", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "450/750 V", metodo: "tubo_superficie", longitud: String(lens.L3 || 16), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: false }
       ];
     }
     // garaje_nat
     return [
-      { codigo: "G1", nombre: "G1 · Alumbrado garaje + emergencia", potenciaW: 216, tension: 230, fases: "Monofásica", intensidad: "", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "0,6/1 kV", metodo: "tubo_superficie", longitud: String(lens.G1 || 18), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: true },
-      { codigo: "G2", nombre: "G2 · Tomas de corriente servicio", potenciaW: 2000, tension: 230, fases: "Monofásica", intensidad: "", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "0,6/1 kV", metodo: "tubo_superficie", longitud: String(lens.G2 || 20), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: false },
-      { codigo: "G3", nombre: "G3 · Motor puerta automática", potenciaW: 900, tension: 230, fases: "Monofásica", intensidad: "", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "0,6/1 kV", metodo: "tubo_superficie", longitud: String(lens.G3 || 14), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: false }
+      { codigo: "G1", nombre: "G1 · Alumbrado garaje + emergencia", potenciaW: 216, tension: 230, fases: "Monofásica", intensidad: "", iadmA: "", agrup: "1", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "0,6/1 kV", metodo: "tubo_superficie", longitud: String(lens.G1 || 18), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: true },
+      { codigo: "G2", nombre: "G2 · Tomas de corriente servicio", potenciaW: 2000, tension: 230, fases: "Monofásica", intensidad: "", iadmA: "", agrup: "1", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "0,6/1 kV", metodo: "tubo_superficie", longitud: String(lens.G2 || 20), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: false },
+      { codigo: "G3", nombre: "G3 · Motor puerta automática", potenciaW: 900, tension: 230, fases: "Monofásica", intensidad: "", iadmA: "", agrup: "1", fAgrup: "1", seccion: "", seccionN: "", seccionPE: "", material: "Cu", aislamiento: "0,6/1 kV", metodo: "tubo_superficie", longitud: String(lens.G3 || 14), cdtPct: "", pia: "", tubo: "", diffIdx: 0, descarga: false }
     ];
   }
 
@@ -626,8 +667,8 @@
       { circuito: "C2", desc: "Tomas de corriente uso general", ud: 2, pUnit: 1500, descarga: false, regl: "No" }
     ];
     state.circuits = [
-      { codigo: "C1", nombre: "C1 · Iluminación", potenciaW: 80, tension: 230, fases: "Monofásica", intensidad: "0.35", fAgrup: "1", seccion: "1.5", seccionN: "1.5", seccionPE: "1.5", material: "Cu", aislamiento: "450/750 V", metodo: "tubo_superficie", longitud: "6", cdtPct: "0.04", pia: "10", tubo: "16", diffIdx: 0, descarga: false },
-      { codigo: "C2", nombre: "C2 · Tomas uso general", potenciaW: 3000, tension: 230, fases: "Monofásica", intensidad: "13.04", fAgrup: "1", seccion: "2.5", seccionN: "2.5", seccionPE: "2.5", material: "Cu", aislamiento: "450/750 V", metodo: "tubo_superficie", longitud: "6", cdtPct: "0.65", pia: "16", tubo: "20", diffIdx: 0, descarga: false }
+      { codigo: "C1", nombre: "C1 · Iluminación", potenciaW: 80, tension: 230, fases: "Monofásica", intensidad: "0.35", iadmA: "", agrup: "1", fAgrup: "1", seccion: "1.5", seccionN: "1.5", seccionPE: "1.5", material: "Cu", aislamiento: "450/750 V", metodo: "tubo_superficie", longitud: "6", cdtPct: "0.04", pia: "10", tubo: "16", diffIdx: 0, descarga: false },
+      { codigo: "C2", nombre: "C2 · Tomas uso general", potenciaW: 3000, tension: 230, fases: "Monofásica", intensidad: "13.04", iadmA: "", agrup: "1", fAgrup: "1", seccion: "2.5", seccionN: "2.5", seccionPE: "2.5", material: "Cu", aislamiento: "450/750 V", metodo: "tubo_superficie", longitud: "6", cdtPct: "0.65", pia: "16", tubo: "20", diffIdx: 0, descarga: false }
     ];
     saveState();
     enterWorkspace();
@@ -764,18 +805,18 @@
       "Nivel 3 (Ejemplo resuelto): Si un baño tiene bañera y ducha, sus masas metálicas y tuberías de agua/calefacción se unen al conductor PE mediante conexión equipotencial suplementaria, y la toma del secador se coloca fuera de Vol. 0, 1 y 2 (≥ 0,60 m del borde)."
     ],
     4: [
-      "Nivel 1 (Norma/Tabla): Consulta Guía-BT-20 (tensiones asignadas), Guía-BT-Anexo 2 Tabla 6 (límites ΔU en LGA/DI) e i-DE MT 2.80.12 (CPM NI 42.72.00 / CGP NI 76.50.01 y fusibles gG).",
-      "Nivel 2 (Fórmulas y Fusibles): I = P / (V·cos φ) (monof.) o P / (√3·V·cos φ) (trif.). ΔU(%) = [2·P·L / (γ·S·V)]·(100/V). En suministro único (CPM) el fusible gG debe cumplir Ib/IGA ≤ In ≤ Iadm(DI) (rec. ≤ 0,91·Iz); en CGP con LGA el mínimo es 63 A según Tabla 1 MT 2.80.12.",
-      "Nivel 3 (Ejemplo resuelto): DI monofásica de 5 750 W (25 A), L = 22 m, contadores concentrados (ΔU ≤ 1 %): S = 10 mm² Cu (Iadm = 50 A, ΔU = 0,99 %, tubo Ø 32 mm), CGP-7-100/BUC con fusible gG de 63 A y LGA ≥ 16 mm² Cu."
+      "Nivel 1 (Norma/Tabla): Consulta UNE-HD 60364-5-52 (40 °C aire / 25 °C enterrado) o tu manual del REBT de clase (Paraninfo, Marcombo) para obtener Iadm de la DI; apóyate en Guía-BT-20 (tensiones asignadas), Anexo 2 Tabla 6 (límites ΔU) e i-DE MT 2.80.12 (CPM/CGP y fusibles gG).",
+      "Nivel 2 (Fórmulas y coordinación): I = P / (V·cos φ) (monof.) o P / (√3·V·cos φ) (trif.). ΔU(%) = [2·P·L / (γ·S·V)]·(100/V). Introduce Iadm en Fase 4: la app redondea Iz a la baja (décima inferior) y comprueba Ib ≤ IGA ≤ Iz. En CPM el fusible gG debe cumplir Ib/IGA ≤ In ≤ 0,91·Iz; en CGP con LGA el mínimo es 63 A.",
+      "Nivel 3 (Procedimiento): Calcula Ib de la DI, elige sección y aislamiento compatibles con ITC-BT-20, consulta Iadm en tu referencia normativa vigente a 40 °C (no uses tablas de 2009 a 30 °C), introdúcela en la columna «Iadm (A)», comprueba ΔU dentro de límite y verifica el tubo (mín. Ø 32 mm, ITC-BT-15)."
     ],
     5: [
-      "Nivel 1 (Norma/Tabla): Abre la Chuleta REBT → pestañas «BT-25 Viviendas» (Tablas 1 y B) y «BT-21 Tubos y BT-19» (Tablas 2, 5, 9 y Tabla E).",
-      "Nivel 2 (Relación): Verifica siempre 4 condiciones por circuito: (1) Ib ≤ Iadm · f_agrup; (2) calibre PIA ≤ Iadm_corr (y Ib ≤ PIA); (3) ΔU ≤ 3 % (vivienda/alumbrado) o 5 % (fuerza); (4) Ø tubo ≥ Tabla 5 (empotr.) o Tabla 2 (superf.) y sección PE = sección fase (si S ≤ 16 mm²). En descarga aplica factor 1,8. Si divides C4 en C4.1/C4.2/C4.3 (Nota 8), cada uno lleva 2,5 mm², tubo Ø 20 mm y PIA 16 A.",
-      "Nivel 3 (Ejemplo resuelto): Circuito C3 (4 050 W, 230 V, L = 15 m, empotrado): Ib = 4050/230 = 17,61 A ≤ 36 A (6 mm² PVC); PIA = 25 A; ΔU = (2·4050·15)/(48·6·230)·(100/230) = 0,80 % ≤ 3 %; tubo Ø 25 mm (3 cond. de 6 mm²)."
+      "Nivel 1 (Norma/Tabla): Abre la Chuleta REBT → pestañas «BT-25 viviendas» (Tabla 1) y «BT-21 tubos y criterio Iadm». Consulta Iadm y f_agrup en UNE-HD 60364-5-52 (40 °C en aire / 25 °C enterrado), tu manual del REBT (Paraninfo, Marcombo) o catálogos de fabricantes.",
+      "Nivel 2 (Relación): Verifica siempre 4 condiciones por circuito: (1) Iz = floor(Iadm · f_agrup) con redondeo a la baja; (2) Ib ≤ PIA ≤ Iz; (3) ΔU ≤ 3 % (vivienda/alumbrado) o 5 % (fuerza y C13); (4) Ø tubo ≥ Tabla 5/2/9 de ITC-BT-21 y S_PE = S_fase (si S ≤ 16 mm²). En descarga aplica factor 1,8. Si divides C4 en C4.1/C4.2/C4.3 (Nota 8), cada uno lleva 2,5 mm², tubo Ø 20 mm y PIA 16 A.",
+      "Nivel 3 (Procedimiento): Para un circuito monofásico, calcula P_cálc (×1,8 solo en descarga) e Ib = P_cálc / 230. Consulta Iadm según sección, aislamiento y método (y f_agrup si hay más de 1 circuito agrupado), introdúcelos en la tabla de Fase 5, comprueba que Ib ≤ PIA ≤ Iz y calcula ΔU(%) con γ a temperatura de servicio (48 PVC / 45,5 XLPE en Cu)."
     ],
     6: [
       "Nivel 1 (Norma/Tabla): Consulta Guía-BT-17 (alturas y envolventes CGMP, PdC IGA), ITC-BT-18/BT-19 Tabla 2 + i-DE MT 2.80.12 ap. 2.7 (tierras ≥ 16 mm² Cu y RA rec. ≤ 37 Ω) y Guía-BT-24 (RA·Ia ≤ U).",
-      "Nivel 2 (Relación): Altura cuadro: 1,4–2 m en viviendas (≥ 1 m locales); IP30/IK07; PdC ≥ 4,5 kA; In(ID) ≥ In(IGA); IΔn ≤ 30 mA y máx. 5 circuitos/ID (Nota 8 BT-25: C4.1+C4.2+C4.3 bajo un mismo ID cuentan como 1 circuito). Línea enlace/principal tierra ≥ 16 mm² Cu (y ≥ PE DI). En TT: RA·IΔn ≤ 50 V (secos) o ≤ 24 V (baños/garajes/húmedos).",
+      "Nivel 2 (Relación): Altura cuadro: 1,4–2 m en viviendas (≥ 1 m locales); IP30/IK07; PdC ≥ 4,5 kA; In(ID) ≥ In(IGA); IΔn ≤ 30 mA y máx. 5 circuitos/ID (Nota 8 BT-25: C4.1+C4.2+C4.3 bajo un mismo ID cuentan como 1 circuito). Línea enlace/principal tierra ≥ 16 mm² Cu (y ≥ PE DI). En TT: RA·IΔn ≤ U, con U = 24 V en local o emplazamiento conductor (p. ej. obras BT-33 o alumbrado exterior BT-09) y 50 V en los demás casos.",
       "Nivel 3 (Ejemplo resuelto): Con C1..C5 (con C4 desdoblado en C4.1/C4.2/C4.3) + C9 y C10 (9 PIAs, 7 circuitos equivalentes) e IGA 40 A: bastan 2 ID de ≥ 40 A y 30 mA (p. ej. 5 circ. equiv. en ID1 y 2 en ID2). Línea enlace/principal 16 mm² Cu; con RA = 28 Ω: 28 × 0,03 = 0,84 V ≤ 24 V."
     ],
     7: [
@@ -914,7 +955,7 @@
     cont.innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>Fase 1 · Encuadre reglamentario (ITC-BT-04 / ITC-BT-05)</span>
+          <span>Fase 1 · Encuadre reglamentario (ITC-BT-04 / ITC-BT-05) ${renderNormChips(["bt04", "bt05"])}</span>
           <span style="font-size:0.78rem;color:var(--muted);">Equivale al Bloque 05 del CIE</span>
         </div>
         <p style="font-size:0.87rem;color:var(--text-secondary);">
@@ -1035,8 +1076,8 @@
     cont.innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>Fase 2 · Datos del expediente CLM y Previsión de Cargas (ITC-BT-10)</span>
-          <span style="font-size:0.78rem;color:var(--muted);">Bloques 01–03 CIE y Portada MTD (pág. 1)</span>
+          <span>Fase 2 · Datos del expediente CLM y previsión de cargas (ITC-BT-10) ${renderNormChips(["bt10"])}</span>
+          <span style="font-size:0.78rem;color:var(--muted);">Bloques 01–03 CIE y portada MTD (pág. 1)</span>
         </div>
 
         <div class="alert alert-info">
@@ -1329,8 +1370,8 @@
     cont.innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>Fase 3 · Relación Nominal de Receptores y Prescripciones Particulares</span>
-          <span style="font-size:0.78rem;color:var(--muted);">Pág. 2 de Plantilla MTD CLM · ITC-BT-27 / 28 / 29</span>
+          <span>Fase 3 · Relación nominal de receptores y prescripciones particulares ${renderNormChips(["bt27", "bt28", "bt29"])}</span>
+          <span style="font-size:0.78rem;color:var(--muted);">Pág. 2 de plantilla MTD CLM</span>
         </div>
         <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:0;">
           Revisa o completa los receptores de la instalación. La suma determina la <strong>Potencia Total Instalada (W)</strong> que figurará en el Bloque 03 del CIE.
@@ -1602,8 +1643,8 @@
     cont.innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>Fase 4 · Instalaciones de Enlace y Derivación Individual (Pág. 3 MTD CLM)</span>
-          <span style="font-size:0.78rem;color:var(--muted);">ITC-BT-12 a 16, ITC-BT-20, Anexo 2 y i-DE MT 2.80.12</span>
+          <span>Fase 4 · Instalaciones de enlace y derivación individual (pág. 3 MTD CLM) ${renderNormChips(["bt13", "bt14", "bt15", "bt20"])}</span>
+          <span style="font-size:0.78rem;color:var(--muted);">Anexo 2 e i-DE MT 2.80.12</span>
         </div>
         <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:0;">
           En la pág. 8 de <code>mtd_clm.pdf</code> los desplegables de Material, Aislamiento y Tipo ITC-BT-20 vienen rotos. Aquí los tienes operativos con validación automática de coherencia cable–canalización, CGP/CPM y fusibles gG conforme a REBT e i-DE MT 2.80.12.
@@ -1699,6 +1740,7 @@
                 <th>Material</th>
                 <th>Aislamiento</th>
                 <th>Tipo Inst. (ITC-BT-20)</th>
+                <th>Iadm (A)</th>
                 <th>Long. (m)</th>
                 <th>ΔU calc. (%)</th>
                 <th>Ø Tubo (mm)</th>
@@ -1735,12 +1777,19 @@
                     ${DATA.METODOS_BT20.map(m => `<option value="${m.id}" ${e.diMetodo === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
                   </select>
                 </td>
+                <td><input type="number" inputmode="decimal" step="0.1" min="0.1" id="di-iadm" value="${esc(e.diIadmA)}" placeholder="UNE / manual" style="min-width:84px;" aria-label="Intensidad máxima admisible Iadm de la DI en amperios"></td>
                 <td><input type="number" inputmode="decimal" id="di-l" value="${esc(e.diLongitud)}" style="width:65px;"></td>
                 <td><input type="number" inputmode="decimal" step="0.01" id="di-cdt" value="${esc(e.diCdt)}" placeholder="%" style="width:70px;"></td>
                 <td><input type="number" inputmode="decimal" id="di-tubo" value="${esc(e.diTubo)}" placeholder="mm" style="width:68px;"></td>
               </tr>
             </tbody>
           </table>
+        </div>
+        <div class="alert alert-info" style="margin:6px 0 10px;font-size:0.82rem;">
+          <strong>Consulta externa de <code>Iadm (A)</code> de la DI:</strong> esta aplicación no incrusta tablas de normas UNE ni de fabricantes.
+          Consulta la <code>Iadm</code> según sección, material, aislamiento y método de instalación en <strong>UNE-HD 60364-5-52</strong> (40 °C en aire / 25 °C enterrado),
+          en tu manual del REBT de clase (Paraninfo, Marcombo) o en documentación técnica de fabricante.
+          <em>Aviso:</em> los valores vigentes a 40 °C difieren de las antiguas guías de 2009 a 30 °C.
         </div>
 
         <details class="calc-drawer">
@@ -1750,10 +1799,10 @@
               • <strong>Intensidad (cos φ = 1 para IGA):</strong> Monofásica <code>I = P(W) / V</code> · Trifásica <code>I = P(W) / (√3 · V)</code>.<br>
               • <strong>Caída de tensión:</strong> Monofásica <code>ΔU(%) = [2 · P · L / (γ · S · V)] · (100 / V)</code> · Trifásica <code>ΔU(%) = [P · L / (γ · S · V)] · (100 / V)</code>
               (conductividad Cu: γ ≈ 48 a 70 °C / 45,5 a 90 °C; Al: γ ≈ 30 / 28).<br>
-              • <strong>Sección mínima DI según ITC-BT-15:</strong> 6 mm² Cu (tubo mínimo DI Ø 32 mm; sobre pared, enterrado o bandeja requiere 0,6/1 kV).<br>
+              • <strong>Sección mínima DI según ITC-BT-15:</strong> 6 mm² Cu (tubo mínimo DI Ø 32 mm; sobre pared o enterrado directo requiere 0,6/1 kV con cubierta; en bandeja el REBT exige literalmente conductores aislados con cubierta, habitualmente RZ1-K 0,6/1 kV).<br>
               • <strong>i-DE MT 2.80.12 (CGP/CPM y fusibles gG):</strong> Suministro único → <code>CPM1-D2-M</code> (1F) / <code>CPM2-D4-M</code> (3F) hasta 63 A, con fusible gG ≥ Ib/IGA y ≤ Iadm (criterio estricto: <code>In ≤ 0,91·Iz</code>). Con LGA → CGP (<code>100 A ≤ 62 kW</code>, <code>160 A ≤ 99 kW</code>, <code>250 A ≤ 155 kW</code>, <code>400 A ≤ 249 kW</code>) y fusible gG mín. <strong>63 A</strong> (Tabla 1: LGA 16 mm² → máx. 63 A; 25 mm² → 80 A; 50 mm² → 125 A).
             </p>
-            <button type="button" class="btn btn-sm" id="btn-check-di-helper">Comprobar Iadm y ΔU de los valores actuales</button>
+            <button type="button" class="btn btn-sm" id="btn-check-di-helper">Comprobar Ib, Iz y ΔU con los valores actuales</button>
             <span id="di-helper-out" style="margin-left:10px;font-weight:600;color:var(--clm-blue);"></span>
           </div>
         </details>
@@ -1785,6 +1834,7 @@
       e.diMaterial = document.getElementById("di-mat").value;
       e.diAislamiento = document.getElementById("di-aisl").value;
       e.diMetodo = document.getElementById("di-met").value;
+      e.diIadmA = document.getElementById("di-iadm").value;
       e.diLongitud = document.getElementById("di-l").value;
       e.diCdt = document.getElementById("di-cdt").value;
       e.diTubo = document.getElementById("di-tubo").value;
@@ -1806,9 +1856,9 @@
     });
 
     [
-      "e-ac-pto", "e-ac-tipo", "e-cgp", "e-fus",
+      "e-ac-pto", "e-ac-tipo", "e-cgp", "e-fus", "e-mod-tipo", "e-mod-sit",
       "e-lga-sec", "e-lga-len", "e-lga-cdt",
-      "di-p", "di-v", "di-i", "di-s", "di-mat", "di-aisl", "di-met", "di-l", "di-cdt", "di-tubo"
+      "di-p", "di-v", "di-i", "di-s", "di-mat", "di-aisl", "di-met", "di-iadm", "di-l", "di-cdt", "di-tubo"
     ].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
@@ -1837,12 +1887,19 @@
         const l = num(document.getElementById("di-l").value, 0);
         const pW = num(document.getElementById("di-p").value, 0) * 1000;
         const v = num(document.getElementById("di-v").value, 230);
-        const iadm = getIadm(s, mat, aisl, fases);
+        const diIadm = num(document.getElementById("di-iadm").value, 0);
+        const izDi = calcIz(diIadm, 1);
+        const limFus = floor1(0.91 * izDi);
         const cdtCalc = calcCdtPct(pW, l, s, v, mat, aisl, fases);
         const ibCalc = round2(fases === "Trifásica" ? pW / (Math.sqrt(3) * v) : pW / v);
-        document.getElementById("di-helper-out").textContent = s
-          ? `Referencia para S=${s} mm² (${mat}, ${aisl}): Ib ≈ ${ibCalc} A | Iadm ≈ ${iadm} A | ΔU ≈ ${cdtCalc} %`
-          : "Selecciona primero una sección para ver la referencia.";
+        const outEl = document.getElementById("di-helper-out");
+        if (!s) {
+          outEl.textContent = "Selecciona primero una sección para comprobar los valores.";
+        } else if (diIadm <= 0) {
+          outEl.textContent = `Ib ≈ ${ibCalc} A | ΔU ≈ ${cdtCalc} % | Introduce la Iadm (A) consultada en UNE-HD 60364-5-52 o tu manual para calcular Iz.`;
+        } else {
+          outEl.textContent = `S=${s} mm² (${mat}, ${aisl}): Ib ≈ ${ibCalc} A | Iz (red. baja) = ${izDi} A | 0,91·Iz = ${limFus} A | ΔU ≈ ${cdtCalc} %`;
+        }
       });
     }
 
@@ -1894,6 +1951,8 @@
       const metObj = DATA.METODOS_BT20.find(m => m.id === e.diMetodo);
       if (metObj && metObj.minV === "0,6/1 kV" && e.diAislamiento === "450/750 V") {
         errs.push(`Incompatibilidad ITC-BT-20: el método «${metObj.label}» exige cable de tensión asignada mínima 0,6/1 kV (no 450/750 V).`);
+      } else if (metObj && metObj.id === "bandeja" && e.diAislamiento === "450/750 V") {
+        okNotes.push("Nota ITC-BT-20 (apdo. 2.2.9): en bandeja el REBT exige literalmente «conductores aislados con cubierta», sin fijar 0,6/1 kV. En la práctica habitual se instala cable RZ1-K (0,6/1 kV).");
       }
 
       const pW = potKw * 1000;
@@ -1904,9 +1963,21 @@
         errs.push(`La intensidad Ib introducida (${ibUser} A) no cuadra con P=${e.diPotenciaKw} kW a ${v} V. Recalcula Ib = P / V${fases === "Trifásica" ? " (÷ √3)" : ""}.`);
       }
 
-      const iadm = getIadm(e.diSeccion, e.diMaterial, e.diAislamiento, fases);
-      if (iadm > 0 && ibUser > iadm) {
-        errs.push(`Criterio térmico incumplido: Ib (${ibUser} A) supera la intensidad máxima admisible (${iadm} A) de ${e.diSeccion} mm².`);
+      const diIadmNum = num(e.diIadmA, 0);
+      const izDi = calcIz(diIadmNum, 1);
+      const limFusDi = floor1(0.91 * izDi);
+      if (diIadmNum <= 0) {
+        errs.push("Introduce la intensidad máxima admisible Iadm (A) de la DI (> 0). Consúltala en UNE-HD 60364-5-52 (40 °C en aire / 25 °C enterrado), en tu manual del REBT (Paraninfo, Marcombo) o en documentación técnica de fabricante.");
+      } else {
+        if (ibUser > izDi) {
+          errs.push(`Criterio térmico incumplido en DI: Ib (${ibUser} A) supera Iz (${izDi} A, redondeada a la baja desde Iadm = ${diIadmNum} A).`);
+        }
+        if (igaA > 0 && ibUser > 0 && ibUser > igaA + 0.05) {
+          errs.push(`Coordinación incumplida en DI: Ib (${ibUser} A) supera el calibre del IGA (${igaA} A).`);
+        }
+        if (igaA > 0 && igaA > izDi) {
+          errs.push(`Criterio térmico incumplido en DI: el calibre del IGA (${igaA} A) supera Iz (${izDi} A, redondeada a la baja desde Iadm = ${diIadmNum} A).`);
+        }
       }
 
       // Validación de CGP/CPM y fusibles gG según REBT + i-DE MT 2.80.12
@@ -1928,10 +1999,8 @@
         } else {
           if (fusA < ibTheo || (igaA > 0 && fusA < igaA)) {
             errs.push(`Fusible de CPM insuficiente (${fusA} A): debe ser ≥ Ib y ≥ IGA (${igaA} A) para evitar fusión en servicio normal.`);
-          } else if (iadm > 0 && fusA > iadm) {
-            errs.push(`Fusible ${fusA} A no protege térmicamente la DI (Iadm = ${iadm} A; UNE-HD 60364-4-43 / i-DE MT 2.80.12 exige In ≤ 0,91·Iz). Reduce el fusible o aumenta la sección de la DI.`);
-          } else if (iadm > 0 && fusA > round2(0.91 * iadm)) {
-            okNotes.push(`Nota i-DE MT 2.80.12 (ap. 4.1): el fusible ${fusA} A cumple In ≤ Iadm (${iadm} A), aunque supera 0,91·Iz (${round2(0.91 * iadm)} A); para máxima selectividad térmica conviene un escalón superior de sección en la DI.`);
+          } else if (izDi > 0 && fusA > limFusDi) {
+            errs.push(`Protección térmica de fusible incumplida en CPM: In (${fusA} A) supera 0,91·Iz (${limFusDi} A, con Iz = ${izDi} A). Reduce el fusible o aumenta la sección de la DI.`);
           }
         }
       } else {
@@ -1960,6 +2029,9 @@
           }
           if (lgaSec >= 10 && lgaSec < 16) {
             okNotes.push("Nota i-DE MT 2.80.12 Tabla 1: el REBT (ITC-BT-14) admite LGA desde 10 mm² Cu, aunque i-DE parte de 16 mm² Cu para fusibles de 63 A.");
+          }
+          if (izDi > 0) {
+            okNotes.push(`Nota de protección individual de la DI: el fusible de seguridad en centralización de contadores deberá cumplir In ≤ 0,91·Iz (≤ ${limFusDi} A para la Iadm declarada de ${diIadmNum} A).`);
           }
         }
       }
@@ -2015,7 +2087,7 @@
       }
 
       finalizeValidation(4, errs, [
-        `Instalación de enlace y DI validadas: ${e.cgpTipo} (fusible ${e.fusibleA} A), DI ${e.diSeccion} mm² ${e.diMaterial} (${e.diAislamiento}), ΔU = ${e.diCdt} % ≤ ${limDI} %.`,
+        `Instalación de enlace y DI validadas: ${e.cgpTipo} (fusible ${e.fusibleA} A), DI ${e.diSeccion} mm² ${e.diMaterial} (${e.diAislamiento}), Iadm declarada = ${diIadmNum} A (Iz = ${izDi} A), ΔU = ${e.diCdt} % ≤ ${limDI} %.`,
         ...okNotes
       ]);
     });
@@ -2030,7 +2102,7 @@
     if (shouldSplit && !hasSplitC4) {
       const idx = state.circuits.findIndex(c => c.codigo === "C4");
       const baseC4 = idx >= 0 ? state.circuits[idx] : {
-        potenciaW: 4200, tension: 230, fases: "Monofásica", fAgrup: "1",
+        potenciaW: 4200, tension: 230, fases: "Monofásica", agrup: "1", fAgrup: "1",
         material: "Cu", aislamiento: "450/750 V", metodo: "tubo_empotrado", longitud: "15", diffIdx: 0
       };
       // Intentar tomar potencias de receptores C4 si hay 3 filas
@@ -2044,7 +2116,9 @@
           tension: baseC4.tension || 230,
           fases: baseC4.fases || "Monofásica",
           intensidad: "",
-          fAgrup: baseC4.fAgrup || "1",
+          iadmA: "",
+          agrup: baseC4.agrup || "1",
+          fAgrup: num(baseC4.agrup, 1) <= 1 ? "1" : (baseC4.fAgrup || ""),
           seccion: "",
           seccionN: "",
           seccionPE: "",
@@ -2077,7 +2151,9 @@
         tension: base.tension || 230,
         fases: base.fases || "Monofásica",
         intensidad: "",
-        fAgrup: base.fAgrup || "1",
+        iadmA: "",
+        agrup: base.agrup || "1",
+        fAgrup: num(base.agrup, 1) <= 1 ? "1" : (base.fAgrup || ""),
         seccion: "",
         seccionN: "",
         seccionPE: "",
@@ -2111,6 +2187,11 @@
       const pNom = num(c.potenciaW, 0);
       const isDesc = isDescargaActive(c);
       const pEff = isDesc ? Math.round(pNom * 1.8) : pNom;
+      const agrupNum = Math.max(1, Math.round(num(c.agrup, 1)));
+      const fAgrVal = agrupNum <= 1 ? "1" : (c.fAgrup !== undefined && c.fAgrup !== null ? String(c.fAgrup) : "");
+      const iadmNum = num(c.iadmA, 0);
+      const fAgrNum = num(fAgrVal, 0);
+      const izLive = (iadmNum > 0 && fAgrNum >= 0.1 && fAgrNum <= 1) ? calcIz(iadmNum, fAgrNum) : 0;
       return `
       <tr>
         <td><input type="text" data-c="${i}" data-k="codigo" value="${esc(c.codigo)}" style="width:62px;text-align:center;"></td>
@@ -2122,11 +2203,16 @@
         <td style="text-align:center;">
           <input type="checkbox" data-c="${i}" data-k="descarga" ${isDesc ? "checked" : ""} title="Aplicar factor 1,8 solo en alumbrado de descarga">
         </td>
-        <td><input type="number" inputmode="decimal" step="0.01" data-c="${i}" data-k="intensidad" value="${esc(c.intensidad)}" placeholder="Ib (A)" style="width:76px;"></td>
+        <td><input type="number" inputmode="decimal" step="0.01" data-c="${i}" data-k="intensidad" value="${esc(c.intensidad)}" placeholder="Ib (A)" style="width:74px;"></td>
         <td>
-          <select data-c="${i}" data-k="fAgrup" style="width:82px;">
-            ${[1, 2, 3, 4, 6, 9].map(n => `<option value="${n}" ${String(c.fAgrup) === String(n) ? "selected" : ""}>${n} (${DATA.FACTORES_AGRUPAMIENTO[n]})</option>`).join("")}
-          </select>
+          <input type="number" inputmode="decimal" step="0.1" min="0.1" data-c="${i}" data-k="iadmA" value="${esc(c.iadmA)}" placeholder="A" style="width:72px;" aria-label="Iadm de ${esc(c.codigo)} en amperios">
+          <div class="iz-live-tag${izLive <= 0 && iadmNum > 0 ? " invalid" : ""}" data-iz-idx="${i}">${izLive > 0 ? `Iz = ${izLive} A` : ""}</div>
+        </td>
+        <td>
+          <input type="number" inputmode="numeric" min="1" max="20" step="1" data-c="${i}" data-k="agrup" value="${agrupNum}" style="width:58px;text-align:center;" aria-label="Número de circuitos agrupados en ${esc(c.codigo)}">
+        </td>
+        <td>
+          <input type="number" inputmode="decimal" step="0.01" min="0.1" max="1" data-c="${i}" data-k="fAgrup" value="${esc(fAgrVal)}" ${agrupNum <= 1 ? "disabled title=\"Fijo en 1 cuando no hay agrupamiento\"" : "placeholder=\"0,1–1\""} style="width:66px;text-align:center;" aria-label="Factor de agrupamiento de ${esc(c.codigo)}">
         </td>
         <td>
           <select data-c="${i}" data-k="seccion" style="width:70px;">
@@ -2163,13 +2249,22 @@
     cont.innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>Fase 5 · Cálculo de Circuitos Internos y Selección de Tubos (Pág. 4 MTD CLM)</span>
-          <span style="font-size:0.78rem;color:var(--muted);">ITC-BT-19, Anexo 2, ITC-BT-20, ITC-BT-21 y ITC-BT-25</span>
+          <span>Fase 5 · Cálculo de circuitos internos y selección de tubos (pág. 4 MTD CLM) ${renderNormChips(["bt19", "bt21", "bt25", "bt52"])}</span>
+          <span style="font-size:0.78rem;color:var(--muted);">Verificación con Iadm declarada y Anexo 2</span>
         </div>
         <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:0;">
-          Calcula y valida cada circuito interior: intensidad de empleo <em>Ib</em>, sección de fase y PE, calibre del PIA omnipolar (siempre ≥ <em>Ib</em> y ≤ <em>Iadm</em>), caída de tensión (≤ ${isViv ? "3 %" : "3 % alumbrado / 5 % fuerza"}) y diámetro exterior mínimo de tubo.
+          Calcula y valida cada circuito interior: intensidad de empleo <em>Ib</em>, sección de fase y PE, calibre del PIA omnipolar (siempre ≥ <em>Ib</em> y ≤ <em>Iz</em>), caída de tensión (≤ ${isViv ? "3 %" : "3 % alumbrado / 5 % fuerza"}) y diámetro exterior mínimo de tubo.
           ${state.circuits.some(c => c.descarga) ? `<br><span style="color:var(--warn-text);"><strong>Nota descarga:</strong> en circuitos marcados con <em>Desc. (×1,8)</em>, la tabla muestra la potencia nominal (W) y aplica automáticamente <code>P_cálc = 1,8 × P</code> tanto en <em>Ib</em> como en <em>ΔU (%)</em>.</span>` : ""}
         </p>
+
+        <div class="alert alert-info" style="font-size:0.82rem;margin:8px 0 10px;">
+          <strong>Fórmulas aplicadas y consulta de <code>Iadm</code> / <code>f_agrup</code>:</strong>
+          <ul style="margin:4px 0 0 18px;">
+            <li><strong>Capacidad admisible corregida:</strong> <code>Iz = floor(Iadm · f_agrup)</code> (redondeo conservador a la décima inferior) · <strong>Coordinación térmica:</strong> <code>Ib ≤ PIA ≤ Iz</code> (en alumbrado de descarga: <code>P_cálc = 1,8 · P</code>).</li>
+            <li><strong>Caída de tensión (Anexo 2):</strong> <code>ΔU(%) = [2 · P_cálc · L / (γ · S · V)] · (100 / V)</code> en monofásica (<code>γ = 48</code> Cu PVC 70 °C, <code>45,5</code> Cu XLPE 90 °C; <code>30</code> Al PVC, <code>28</code> Al XLPE).</li>
+            <li><strong>Dónde consultar <code>Iadm</code> y <code>f_agrup</code>:</strong> consulta la norma vigente <strong>UNE-HD 60364-5-52</strong> (40 °C en aire / 25 °C enterrado), el REBT publicado de editorial (Paraninfo, Marcombo) o catálogos de fabricantes. <em>Aviso:</em> estos valores difieren de las tablas antiguas de la Guía-BT-19 de 2009 a 30 °C.</li>
+          </ul>
+        </div>
 
         ${(isViv || hasC4Group) ? `
         <div class="alert alert-info" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
@@ -2197,7 +2292,9 @@
                 <th>P nom. (W)</th>
                 <th>Desc. (×1,8)</th>
                 <th>Ib (A)</th>
-                <th>Agrup. (Tab. E)</th>
+                <th>Iadm (A)</th>
+                <th>N.º agrup.</th>
+                <th>f_agrup</th>
                 <th>S Fase (mm²)</th>
                 <th>S PE (mm²)</th>
                 <th>Aisl.</th>
@@ -2215,10 +2312,11 @@
         <button type="button" class="btn btn-sm" id="btn-add-circ">+ Añadir circuito</button>
 
         <details class="calc-drawer" style="margin-top:12px;">
-          <summary style="cursor:pointer;font-weight:700;color:var(--navy);">Ayuda de cálculo Circuitos (calculadora de apoyo y fórmulas)</summary>
+          <summary style="cursor:pointer;font-weight:700;color:var(--navy);">Ayuda de cálculo circuitos (calculadora de apoyo y fórmulas)</summary>
           <div style="margin-top:8px;font-size:0.82rem;">
             <p style="margin:0 0 8px;color:var(--text-secondary);">
-              Fórmulas aplicadas en la validación: <code>Ib = P_cálc / V</code> (con <code>P_cálc = 1,8 · P</code> si descarga) y
+              Fórmulas aplicadas en la validación: <code>Ib = P_cálc / V</code> (con <code>P_cálc = 1,8 · P</code> si descarga),
+              <code>Iz = floor(Iadm · f_agrup)</code> y
               <code>ΔU(%) = [2 · P_cálc · L / (γ · S · V)] · (100 / V)</code> en monofásica (<code>γ = 48</code> para Cu PVC 70 °C; <code>45,5</code> para Cu XLPE 90 °C).
             </p>
             <div class="form-grid">
@@ -2244,10 +2342,12 @@
                 </select>
               </div>
               <div class="field">
-                <label for="hc-agrup">Agrupamiento (Tabla E):</label>
-                <select id="hc-agrup">
-                  ${[1, 2, 3, 4, 6, 9].map(n => `<option value="${n}">${n} circ. (×${DATA.FACTORES_AGRUPAMIENTO[n]})</option>`).join("")}
-                </select>
+                <label for="hc-iadm">Iadm consultada (A):</label>
+                <input type="number" inputmode="decimal" step="0.1" min="0.1" id="hc-iadm" placeholder="UNE / manual">
+              </div>
+              <div class="field">
+                <label for="hc-fagrup">Factor f_agrup (0,1 a 1):</label>
+                <input type="number" inputmode="decimal" step="0.01" min="0.1" max="1" id="hc-fagrup" value="1">
               </div>
               <div class="field">
                 <label for="hc-desc">¿Lámparas de descarga (×1,8)?</label>
@@ -2277,7 +2377,47 @@
       inp.addEventListener("change", () => {
         const idx = Number(inp.dataset.c);
         const k = inp.dataset.k;
+        if (k === "agrup") {
+          const nAgr = Math.max(1, Math.round(num(inp.value, 1)));
+          state.circuits[idx].agrup = String(nAgr);
+          if (nAgr <= 1) {
+            state.circuits[idx].fAgrup = "1";
+          } else if (num(state.circuits[idx].fAgrup, 1) >= 1) {
+            state.circuits[idx].fAgrup = "";
+          }
+          invalidatePhase(5);
+          saveState();
+          renderPhase();
+          return;
+        }
         state.circuits[idx][k] = inp.type === "checkbox" ? inp.checked : inp.value;
+        if (k === "iadmA" || k === "fAgrup") {
+          const changed = invalidatePhase(5);
+          saveState();
+          const cNow = state.circuits[idx];
+          const nAgrNow = Math.max(1, Math.round(num(cNow.agrup, 1)));
+          const fNow = nAgrNow <= 1 ? 1 : num(cNow.fAgrup, 0);
+          const iNow = num(cNow.iadmA, 0);
+          const izTag = cont.querySelector(`[data-iz-idx="${idx}"]`);
+          if (izTag) {
+            if (iNow > 0 && fNow >= 0.1 && fNow <= 1) {
+              izTag.textContent = `Iz = ${calcIz(iNow, fNow)} A`;
+              izTag.classList.remove("invalid");
+            } else {
+              izTag.textContent = "";
+              izTag.classList.toggle("invalid", iNow > 0);
+            }
+          }
+          if (changed) {
+            updateHeaderUI();
+            renderStepper();
+            const fbEl = document.getElementById("phase-feedback-5");
+            if (fbEl) fbEl.remove();
+            const nextBtn = document.getElementById("btn-next-phase");
+            if (nextBtn) nextBtn.disabled = true;
+          }
+          return;
+        }
         saveState();
         if (k === "descarga" || k === "potenciaW") {
           renderPhase();
@@ -2296,7 +2436,7 @@
       const n = state.circuits.length + 1;
       state.circuits.push({
         codigo: `C${n}`, nombre: `Circuito ${n}`, potenciaW: 2000, tension: 230, fases: "Monofásica",
-        intensidad: "", fAgrup: "1", seccion: "2.5", seccionN: "2.5", seccionPE: "2.5", material: "Cu",
+        intensidad: "", iadmA: "", agrup: "1", fAgrup: "1", seccion: "2.5", seccionN: "2.5", seccionPE: "2.5", material: "Cu",
         aislamiento: "450/750 V", metodo: "tubo_empotrado", longitud: "15", cdtPct: "", pia: "16", tubo: "20", diffIdx: 0, descarga: false
       });
       saveState();
@@ -2310,16 +2450,18 @@
       const l = num(document.getElementById("hc-l").value, 0);
       const s = document.getElementById("hc-s").value;
       const aisl = document.getElementById("hc-aisl").value;
-      const nAgr = num(document.getElementById("hc-agrup").value, 1);
-      const fAgr = DATA.FACTORES_AGRUPAMIENTO[nAgr] || 1;
+      const iadmIn = num(document.getElementById("hc-iadm").value, 0);
+      const fAgrIn = num(document.getElementById("hc-fagrup").value, 0);
       const v = num(state.admin.tension, 230);
       const ib = round2(pCalc / v);
-      const iadmBase = getIadm(s, "Cu", aisl, "Monofásica");
-      const iadmCorr = round2(iadmBase * fAgr);
       const cdt = calcCdtPct(pCalc, l, s, v, "Cu", aisl, "Monofásica");
       const tMin = getMinTube(s, 3, "tubo_empotrado");
+      let izTxt = "Iz = (introduce Iadm y f_agrup ∈ [0,1; 1])";
+      if (iadmIn > 0 && fAgrIn >= 0.1 && fAgrIn <= 1) {
+        izTxt = `Iz (red. baja) = ${calcIz(iadmIn, fAgrIn)} A`;
+      }
       document.getElementById("hc-out").textContent =
-        `P cálc = ${round2(pCalc)} W | Ib = ${ib} A | Iadm corr. (${aisl}, ${nAgr} circ. ×${fAgr}) = ${iadmCorr} A | ΔU = ${cdt} % | Tubo mín. empotrado (3 cond.) = Ø ${tMin} mm`;
+        `P cálc = ${round2(pCalc)} W | Ib = ${ib} A | ${izTxt} | ΔU = ${cdt} % | Tubo mín. empotrado (3 cond.) = Ø ${tMin} mm`;
     });
 
     bindHintEvents(5);
@@ -2369,16 +2511,26 @@
           }
         }
 
-        const fAgr = DATA.FACTORES_AGRUPAMIENTO[num(c.fAgrup, 1)] || 1;
-        const iadmCorr = round2(getIadm(c.seccion, c.material || "Cu", c.aislamiento, c.fases) * fAgr);
-        if (ibUser > iadmCorr) {
-          errs.push(`${label}: sobrecarga térmica: Ib (${ibUser} A) > Iadm corregida (${iadmCorr} A).`);
+        const iadmNum = num(c.iadmA, 0);
+        const agrupNum = Math.max(1, Math.round(num(c.agrup, 1)));
+        const fAgr = agrupNum <= 1 ? 1 : num(c.fAgrup, 0);
+        if (iadmNum <= 0) {
+          errs.push(`${label}: introduce Iadm (A) (> 0). Consúltala en UNE-HD 60364-5-52 (40 °C en aire / 25 °C enterrado), tu manual del REBT (Paraninfo, Marcombo) o catálogos de fabricantes.`);
+        }
+        if (agrupNum > 1 && (c.fAgrup === "" || c.fAgrup === undefined || c.fAgrup === null || fAgr < 0.1 || fAgr > 1)) {
+          errs.push(`${label}: con ${agrupNum} circuitos agrupados, introduce un factor f_agrup válido entre 0,1 y 1.`);
+        }
+        if (iadmNum > 0 && fAgr >= 0.1 && fAgr <= 1) {
+          const iz = calcIz(iadmNum, fAgr);
+          if (ibUser > iz) {
+            errs.push(`${label}: sobrecarga térmica: Ib (${ibUser} A) > Iz (${iz} A, redondeada a la baja desde ${iadmNum} × ${fAgr}).`);
+          }
+          if (num(c.pia) > iz) {
+            errs.push(`${label}: el calibre del PIA (${c.pia} A) no protege al cable (Iz = ${iz} A, redondeada a la baja desde ${iadmNum} × ${fAgr}).`);
+          }
         }
         if (ibUser > num(c.pia)) {
           errs.push(`${label}: la intensidad de empleo Ib (${ibUser} A) supera el calibre del PIA (${c.pia} A). Ajusta la potencia o el circuito.`);
-        }
-        if (num(c.pia) > iadmCorr) {
-          errs.push(`${label}: el calibre del PIA (${c.pia} A) no protege al cable (Iadm corregida = ${iadmCorr} A).`);
         }
 
         const minPE = getMinSeccionPE(c.seccion);
@@ -2386,11 +2538,14 @@
           errs.push(`${label}: la sección de protección PE (${c.seccionPE} mm²) debe ser ≥ ${minPE} mm² (UNE 20460-5-54).`);
         }
 
-        // Reglas BT-25 si es vivienda con código estándar C1..C12 o subcircuito C4.1..C4.3
+        // Reglas BT-25 si es vivienda con código estándar C1..C13 o subcircuito C4.1..C4.3
         const splitDef = DATA.C4_SPLIT_DEFS.find(d => d.codigo === c.codigo);
         if (isViv && splitDef) {
           if (num(c.seccion) < splitDef.minSecc) errs.push(`${label}: sección mínima para circuito individual C4.x según BT-25 Nota 8 es ${splitDef.minSecc} mm².`);
           if (num(c.pia) > splitDef.pia) errs.push(`${label}: calibre máximo PIA para circuito individual C4.x según BT-25 Nota 8 es ${splitDef.pia} A.`);
+        } else if (isViv && c.codigo === "C13") {
+          const ref = DATA.CIRCUITOS_BT25.C13;
+          if (num(c.seccion) < ref.minSecc) errs.push(`${label}: sección mínima reglamentaria según ITC-BT-25 / ITC-BT-52 es ${ref.minSecc} mm².`);
         } else if (isViv && DATA.CIRCUITOS_BT25[c.codigo]) {
           const ref = DATA.CIRCUITOS_BT25[c.codigo];
           if (num(c.seccion) < ref.minSecc) errs.push(`${label}: sección mínima reglamentaria según Tabla 1 BT-25 es ${ref.minSecc} mm².`);
@@ -2398,7 +2553,7 @@
         }
 
         const isAlum = c.codigo === "C1" || c.codigo === "C6" || c.codigo === "L1" || c.codigo === "G1";
-        const cdtLim = (isViv || isAlum) ? 3.0 : 5.0;
+        const cdtLim = c.codigo === "C13" ? 5.0 : ((isViv || isAlum) ? 3.0 : 5.0);
         const cdtUser = num(c.cdtPct);
         const gammaUsed = getGamma(c.material || "Cu", c.aislamiento);
         const gammaK = (c.material || "Cu") === "Al" ? 35 : 56;
@@ -2426,7 +2581,7 @@
       });
 
       finalizeValidation(5, errs, [
-        `Todos los circuitos (${state.circuits.length}) validados en criterio térmico (Ib ≤ PIA ≤ Iadm), caída de tensión, sección PE y diámetro de tubo.`
+        `Todos los circuitos (${state.circuits.length}) validados en criterio térmico (Ib ≤ PIA ≤ Iz con la Iadm y f_agrup declarados), caída de tensión, sección PE y diámetro de tubo.`
       ]);
     });
     bindFooterNav(5);
@@ -2497,8 +2652,8 @@
     cont.innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>Fase 6 · Cuadro CGMP, Coordinación TT y Esquema Unifilar (Pág. 5 MTD)</span>
-          <span style="font-size:0.78rem;color:var(--muted);">ITC-BT-17, ITC-BT-18/19, ITC-BT-24 y Pág. 10 de mtd_clm.pdf</span>
+          <span>Fase 6 · Cuadro CGMP, coordinación TT y esquema unifilar (pág. 5 MTD) ${renderNormChips(["bt17", "bt18", "bt24", "bt23"])}</span>
+          <span style="font-size:0.78rem;color:var(--muted);">Pág. 10 de mtd_clm.pdf</span>
         </div>
 
         <h4 style="margin:6px 0;color:var(--navy);">6.1. Características del Cuadro General de Mando y Protección (ITC-BT-17)</h4>
@@ -2547,10 +2702,10 @@
 
         <div class="form-grid" style="background:var(--surface-sub);padding:10px;border-radius:8px;border:1px solid var(--border);">
           <div class="field">
-            <label for="q-ulim">Tensión límite convencional U (BT-24):</label>
+            <label for="q-ulim">Tensión límite convencional U (ITC-BT-18 / BT-24):</label>
             <select id="q-ulim">
-              <option value="24" ${String(cu.uLimiteTT) === "24" ? "selected" : ""}>24 V (locales húmedos, baños, garajes o exteriores)</option>
-              <option value="50" ${String(cu.uLimiteTT) === "50" ? "selected" : ""}>50 V (locales secos en condiciones normales)</option>
+              <option value="24" ${String(cu.uLimiteTT) === "24" ? "selected" : ""}>24 V (local o emplazamiento conductor, obras BT-33, alumbrado exterior BT-09 o criterio conservador)</option>
+              <option value="50" ${String(cu.uLimiteTT) === "50" ? "selected" : ""}>50 V (demás casos en condiciones normales)</option>
             </select>
           </div>
           <div class="field">
@@ -2717,9 +2872,9 @@
         errs.push(`Línea Principal de Tierra insuficiente (${lpSec || 0} mm²): según ITC-BT-18, ITC-BT-19 Tabla 2 e i-DE MT 2.80.12 ap. 2.7 debe ser ≥ ${minTierraReq} mm² Cu para tu DI de ${state.enlace.diSeccion || "?"} mm² (solución recomendada: ${minTierraReq} mm² Cu).`);
       }
 
-      const requires24V = state.particular.hasBathroom || state.particular.isGarage || state.phase1.tipoGrupo === "local_humedo";
+      const requires24V = state.phase1.tipoGrupo === "alumbrado_ext";
       if (requires24V && num(cu.uLimiteTT) > 24) {
-        errs.push("ITC-BT-24 ap. 4.1.2: al existir locales húmedos/baño/garaje debe verificarse la tensión límite más restrictiva U = 24 V.");
+        errs.push("ITC-BT-09 apdo. 10 / ITC-BT-24 apdo. 4.1: en alumbrado exterior debe verificarse la tensión límite U = 24 V.");
       }
       const maxIa = Math.max(...cu.diferenciales.map(d => num(d.sensMa, 30))) / 1000;
       const raVal = num(cu.ra, 0);
@@ -2733,6 +2888,9 @@
       const okMsgs = [
         `Cuadro CGMP, coordinación diferencial (≤ 5 circ./ID), línea de tierra (≥ ${minTierraReq} mm² Cu) y condición TT (RA·Ia = ${round2(raVal * maxIa)} V ≤ ${cu.uLimiteTT} V) validados.`
       ];
+      if (errs.length === 0 && (state.particular.hasBathroom || state.particular.isGarage || state.phase1.tipoGrupo === "local_humedo") && num(cu.uLimiteTT) > 24) {
+        okMsgs.push("Nota ITC-BT-18 (apdo. 9): 50 V es válido si el local o emplazamiento no es conductor; un baño, local húmedo o exterior no es conductor por sí mismo, aunque puede adoptarse 24 V como criterio conservador.");
+      }
       if (errs.length === 0 && raVal > 37) {
         okMsgs.push(`Aviso orientativo: aunque ${raVal} Ω cumple ITC-BT-24 con diferencial de ${maxIa * 1000} mA, i-DE MT 2.80.12 ap. 2.7 recomienda RA ≤ 37 Ω (sin pararrayos) para una puesta a tierra óptima.`);
       }
@@ -2766,6 +2924,15 @@
     const raHighWarn = ttOk && raEff > 37;
     const eHardOk = num(cu.pdcKa) >= 4.5 && maxCircPerDiff <= 5 && ttOk && tierraSecOk;
 
+    const diIadmNum = num(e.diIadmA, 0);
+    const diIz = calcIz(diIadmNum, 1);
+    const circIadmMissing = (state.circuits || []).filter(c => {
+      const nAgr = Math.max(1, Math.round(num(c.agrup, 1)));
+      const f = nAgr <= 1 ? 1 : num(c.fAgrup, 0);
+      return num(c.iadmA, 0) <= 0 || (nAgr > 1 && (f < 0.1 || f > 1));
+    }).length;
+    const dOk = Boolean(state.validated[4] && state.validated[5] && diIadmNum > 0 && circIadmMissing === 0);
+
     const items = [
       {
         title: "A. Encuadre ITC-BT-04 / BT-05",
@@ -2783,9 +2950,9 @@
         detail: `Grado: ${a.grado || "—"} | Superficie: ${a.superficie || "?"} m² | Aforo: ${a.aforo || "?"} pers.`
       },
       {
-        title: "D. Enlace, secciones, ΔU y tubos",
-        status: (state.validated[4] && state.validated[5]) ? "ok" : "warn",
-        detail: `CGP/CPM: ${e.cgpTipo || "?"} (${e.fusibleA || "?"} A) | DI ${e.diSeccion || "?"} mm² (${e.diAislamiento || "?"}), ΔU DI=${e.diCdt || "?"}% | ${state.circuits.length} circuitos.`
+        title: "D. Enlace, secciones, Iadm declarada, ΔU y tubos",
+        status: dOk ? "ok" : "warn",
+        detail: `CGP/CPM: ${e.cgpTipo || "?"} (${e.fusibleA || "?"} A) | DI ${e.diSeccion || "?"} mm² (${e.diAislamiento || "?"}), Iadm=${diIadmNum > 0 ? diIadmNum : "?"} A (Iz=${diIz > 0 ? diIz : "?"} A), ΔU DI=${e.diCdt || "?"}% | ${state.circuits.length} circuitos${circIadmMissing > 0 ? ` (${circIadmMissing} sin Iadm/f_agrup)` : " con Iadm/f_agrup declarados"}.`
       },
       {
         title: "E. Cuadro CGMP, tierras y esquema TT",
@@ -2818,6 +2985,10 @@
       ? ` (migrado desde ${state.importedFromVersion})`
       : "";
 
+    const reviewDate = DATA.NORMATIVE_REVIEW_DATE || "2026-12-30";
+    const diIadmNum = num(e.diIadmA, 0);
+    const diIz = calcIz(diIadmNum, 1);
+
     const cieText = [
       `01 TITULAR: ${a.titular}  |  NIF/NIE: ${a.nif}`,
       `02 EMPLAZAMIENTO: ${a.direccion} | CP: ${a.cp} | Localidad: ${a.localidad} | Provincia: ${a.provincia}`,
@@ -2829,7 +3000,7 @@
       `   R_aisl con tierra: ${en.rAislTierra} MΩ (${num(en.rAislTierra) * 1e6} Ω) | R puesta a tierra: ${en.ra} Ω`,
       `05 DOCUMENTACIÓN ADJUNTA: [X] Memoria técnica de diseño`,
       `06 EMPRESA/DISTRIBUIDORA: ${a.empresaInst} (Reg: ${a.regEmpresa}) | Instalador: ${a.instalador} | Distribuidora: ${a.distribuidora}`,
-      `--- Generado con Asistente MTD/CIE CLM · ${APP_VERSION}${originNote} ---`
+      `--- Generado con Asistente MTD/CIE CLM · ${APP_VERSION}${originNote} · Revisión normativa: ${reviewDate} ---`
     ].join("\n");
 
     const mtdP1 = [
@@ -2837,11 +3008,11 @@
       `Tensión: ${a.tension} V | Potencia prevista: ${a.potenciaPrevista} W | IGA/ICPM: ${a.iga} A | R tierra: ${en.ra || cu.ra} Ohm`,
       `Instalación: ${a.instalacionTipo} | Uso: ${a.uso} (${a.grado}) | Superficie: ${a.superficie} m² | Aforo: ${a.aforo} personas`,
       `Acometida: Conexión ${e.acometidaPunto} | Tipo ${e.acometidaTipo} | Sección ${e.acometidaSeccion} mm² ${e.acometidaMaterial}`,
-      `CGP/CPM: ${e.cgpTipo} | In Cartucho: ${e.fusibleA || "—"} A | DI: ${e.diMaterial} ${e.diAislamiento}, S = ${e.diSeccion} mm²`,
+      `CGP/CPM: ${e.cgpTipo} | In Cartucho: ${e.fusibleA || "—"} A | DI: ${e.diMaterial} ${e.diAislamiento}, S = ${e.diSeccion} mm², Iadm = ${diIadmNum > 0 ? diIadmNum : "—"} A (Iz = ${diIz > 0 ? diIz : "—"} A)`,
       `Módulo/Medida: ${e.moduloTipo} | Situación: ${e.moduloSituacion}`,
       `Protección: IGA In=${a.iga} A (PdC ${cu.pdcKa} kA) | ID In=${maxInDiff} A | Sensibilidad If=${minSens} mA`,
       `Puesta a tierra: ${cu.electrodosNum} ${cu.electrodosTipo} | Línea enlace: ${cu.lineaEnlacePe} mm² Cu | Línea principal: ${cu.lineaPrincipalPe} mm² Cu`,
-      `Versión asistente: ${APP_VERSION}${originNote}`
+      `Versión asistente: ${APP_VERSION}${originNote} | Última revisión normativa: ${reviewDate}`
     ].join("\n");
 
     const metDiLabel = (DATA.METODOS_BT20.find(m => m.id === e.diMetodo) || {}).label || e.diMetodo;
@@ -2852,7 +3023,7 @@
       `MEMORIA DESCRIPTIVA ORIENTATIVA (copiar en pág. 2 de Plantilla_MTD_CLM_Taller.docx):`,
       `1. Objeto y encuadre (ITC-BT-04): Instalación eléctrica de baja tensión para ${a.uso} (${a.superficie} m², aforo ${a.aforo} pers.) en ${a.localidad}, tramitada mediante MTD al no superar los límites del ap. 3.1 de la ITC-BT-04.`,
       `2. Suministro y cargas (ITC-BT-08/10): Suministro ${a.fases.toLowerCase()} a ${a.tension} V / 50 Hz, esquema de distribución TT. Grado/previsión «${a.grado}» con Potencia Prevista de ${a.potenciaPrevista} W (IGA ${a.iga} A) y Potencia Instalada de ${pInst} W.`,
-      `3. Instalación de enlace (ITC-BT-12 a 16): Acometida ${e.acometidaTipo.toLowerCase()} desde ${e.acometidaPunto}, ${e.cgpTipo} (fusible ${e.fusibleA || "—"} A), ${e.tieneLGA === "SI" ? `LGA ${e.lgaSeccion} mm² Cu (ΔU ${e.lgaCdt}%)` : "sin LGA por suministro único"}, DI de ${e.diSeccion} mm² ${e.diMaterial} (${e.diAislamiento}) instalada ${metDiLabel.toLowerCase()} en L=${e.diLongitud} m (ΔU=${e.diCdt}%, tubo Ø${e.diTubo} mm).`,
+      `3. Instalación de enlace (ITC-BT-12 a 16): Acometida ${e.acometidaTipo.toLowerCase()} desde ${e.acometidaPunto}, ${e.cgpTipo} (fusible ${e.fusibleA || "—"} A), ${e.tieneLGA === "SI" ? `LGA ${e.lgaSeccion} mm² Cu (ΔU ${e.lgaCdt}%)` : "sin LGA por suministro único"}, DI de ${e.diSeccion} mm² ${e.diMaterial} (${e.diAislamiento}) instalada ${metDiLabel.toLowerCase()} en L=${e.diLongitud} m (Iadm=${diIadmNum > 0 ? diIadmNum : "—"} A, Iz=${diIz > 0 ? diIz : "—"} A, ΔU=${e.diCdt}%, tubo Ø${e.diTubo} mm).`,
       `4. Cuadro CGMP (ITC-BT-17): Envolvente IP${cu.ipEnvolvente}/IK${cu.ikEnvolvente} situada a ${cu.alturaM} m, con IGA omnipolar de ${a.iga} A (PdC ${cu.pdcKa} kA), ${cu.diferenciales.length} diferencial(es) de ${minSens} mA (${cu.diferenciales.map(d => `${d.id}:${d.inA}A Tipo ${d.tipo}`).join(", ")}) y PIAs omnipolares.${state.c4Split ? " Circuito C4 desdoblado en 3 circuitos independientes (C4.1 Lavadora, C4.2 Lavavajillas y C4.3 Termo eléctrico) de 2,5 mm² y PIA 16 A (Nota 8 Tabla 1 BT-25)." : ""}`,
       `5. Puesta a tierra y protección TT (ITC-BT-18/24): Toma de tierra mediante ${cu.electrodosNum} ${cu.electrodosTipo.toLowerCase()}, línea enlace ${cu.lineaEnlacePe} mm² Cu y principal ${cu.lineaPrincipalPe} mm² Cu. Con RA medida = ${en.ra || cu.ra} Ω, ${ttCumple ? "se cumple" : "NO cumple"} RA·Ia = ${vContact} V ${ttCumple ? "≤" : ">"} ${cu.uLimiteTT} V.`,
       state.particular.hasBathroom ? `6. Baños/Duchas (ITC-BT-27): Volúmenes 0–3 delimitados en croquis con grados IPX7/IPX4/IPX1 y conexión equipotencial local suplementaria.` : "",
@@ -2862,14 +3033,20 @@
 
     const mtdP34 = [
       `RESUMEN ENLACE (Pág. 3 MTD):`,
-      `DI: P=${e.diPotenciaKw} kW | U=${e.diTension} V | Ib=${e.diIntensidad} A | S=${e.diSeccion} mm² ${e.diMaterial} | Aisl=${e.diAislamiento} | Inst=${metDiLabel} | L=${e.diLongitud} m | ΔU=${e.diCdt}% | Fus=${e.fusibleA} A | IGA=${a.iga} A | ID=${maxInDiff} A`,
+      `DI: P=${e.diPotenciaKw} kW | U=${e.diTension} V | Ib=${e.diIntensidad} A | Iadm=${diIadmNum > 0 ? diIadmNum : "—"} A | Iz=${diIz > 0 ? diIz : "—"} A | S=${e.diSeccion} mm² ${e.diMaterial} | Aisl=${e.diAislamiento} | Inst=${metDiLabel} | L=${e.diLongitud} m | ΔU=${e.diCdt}% | Fus=${e.fusibleA} A | IGA=${a.iga} A | ID=${maxInDiff} A`,
       ``,
       `RESUMEN CIRCUITOS INTERNOS (Pág. 4 MTD):`,
       ...state.circuits.map(c => {
         const mLbl = (DATA.METODOS_BT20.find(m => m.id === c.metodo) || {}).label || c.metodo;
         const pNote = isDescargaActive(c) ? `${c.potenciaW} W (×1,8 = ${Math.round(num(c.potenciaW)*1.8)} W)` : `${c.potenciaW} W`;
-        return `  - ${c.codigo} (${c.nombre}): P=${pNote} | Ib=${c.intensidad} A | S=${c.seccion}/${c.seccionPE} mm² ${c.material} | ${c.aislamiento} | ${mLbl} | L=${c.longitud} m | ΔU=${c.cdtPct}% | PIA=${c.pia} A | Tubo Ø${c.tubo} mm`;
-      })
+        const nAgr = Math.max(1, Math.round(num(c.agrup, 1)));
+        const fAgr = nAgr <= 1 ? 1 : num(c.fAgrup, 0);
+        const iadmC = num(c.iadmA, 0);
+        const izC = (iadmC > 0 && fAgr >= 0.1 && fAgr <= 1) ? calcIz(iadmC, fAgr) : 0;
+        return `  - ${c.codigo} (${c.nombre}): P=${pNote} | Ib=${c.intensidad} A | Iadm=${iadmC > 0 ? iadmC : "—"} A | Agrup=${nAgr} (f_agrup=${fAgr > 0 ? fAgr : "—"}) | Iz=${izC > 0 ? izC : "—"} A | S=${c.seccion}/${c.seccionPE} mm² ${c.material} | ${c.aislamiento} | ${mLbl} | L=${c.longitud} m | ΔU=${c.cdtPct}% | PIA=${c.pia} A | Tubo Ø${c.tubo} mm`;
+      }),
+      ``,
+      `NOTA PARA REVISIÓN DOCENTE: los valores de Iadm y f_agrup indicados corresponden a los datos consultados y declarados por el alumno en su referencia normativa (UNE-HD 60364-5-52, manual del REBT o documentación de fabricante). Iz se calcula con redondeo conservador a la décima inferior. Última revisión normativa: ${reviewDate}.`
     ].join("\n");
 
     return { cieText, mtdP1, mtdP2, mtdP34 };
@@ -2908,8 +3085,8 @@
     cont.innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>Fase 7 · Verificaciones en Taller (UNE 20-460), Auditoría y Exportación</span>
-          <span style="font-size:0.78rem;color:var(--muted);">Bloque 04 CIE + Traslado a Plantillas .DOCX</span>
+          <span>Fase 7 · Verificaciones en taller (UNE 20-460), auditoría y exportación ${renderNormChips(["bt19_aisl", "bt24"])}</span>
+          <span style="font-size:0.78rem;color:var(--muted);">Bloque 04 CIE + traslado a plantillas .docx</span>
         </div>
 
         <h4 style="margin:6px 0;color:var(--navy);">7.1. Registro de ensayos reales en panel / taller (UNE 20-460 / ITC-BT-19 / BT-24)</h4>
@@ -2989,7 +3166,7 @@
           </div>
         </div>
         <div class="report-version-meta">
-          <span>Versión del asistente: <strong>${esc(APP_VERSION)}</strong> · Supuesto: <strong>${esc(state.scenario ? state.scenario.code : "TALLER")}</strong></span>
+          <span>Versión del asistente: <strong>${esc(APP_VERSION)}</strong> · Última revisión normativa: <strong>${esc(DATA.NORMATIVE_REVIEW_DATE || "2026-12-30")}</strong> · Supuesto: <strong>${esc(state.scenario ? state.scenario.code : "TALLER")}</strong></span>
           ${(state.importedFromVersion && state.importedFromVersion !== APP_VERSION)
             ? `<span>Progreso migrado desde <strong>${esc(state.importedFromVersion)}</strong> (compatible sin pérdida de datos)</span>`
             : `<span>Puntuación actual: <strong>${computeScore()} / 700 pts</strong></span>`}
@@ -3260,7 +3437,7 @@
     const body = document.getElementById("chuleta-body");
     if (tab === "bt10") {
       body.innerHTML = `
-        <h4>Escalones de potencia monofásicos 230 V (Guía-BT-10 Tabla C)</h4>
+        <h4>Escalones de potencia monofásicos 230 V (Guía-BT-10 Tabla C) ${renderNormChips(["bt10"])}</h4>
         <table class="data-table"><thead><tr><th>Grado</th><th>Potencia prevista (W)</th><th>Calibre IGA (A)</th></tr></thead>
         <tbody>
           <tr><td>Básica</td><td>5 750 W</td><td>25 A</td></tr>
@@ -3269,15 +3446,15 @@
           <tr><td>Elevada</td><td>11 500 W</td><td>50 A</td></tr>
           <tr><td>Elevada</td><td>14 490 W</td><td>63 A</td></tr>
         </tbody></table>
-        <p><strong>Otros suministros (Fs = 1):</strong> Locales/Oficinas ≥ 100 W/m² (mín. 3 450 W/local); Garajes vent. natural ≥ 10 W/m² / forzada ≥ 20 W/m² (mín. 3 450 W); Industrias ≥ 125 W/m² (mín. 10 350 W).</p>
-        <h4>Límites de Caída de Tensión (Guía-BT-Anexo 2 Tabla 6)</h4>
+        <p><strong>Otros suministros (Fs = 1):</strong> locales/oficinas ≥ 100 W/m² (mín. 3 450 W/local); garajes vent. natural ≥ 10 W/m² / forzada ≥ 20 W/m² (mín. 3 450 W); industrias ≥ 125 W/m² (mín. 10 350 W).</p>
+        <h4>Límites de caída de tensión (Guía-BT-Anexo 2 Tabla 6) ${renderNormChips(["bt14", "bt15"])}</h4>
         <table class="data-table"><thead><tr><th>Tramo</th><th>Límite reglamentario</th></tr></thead>
         <tbody>
           <tr><td>LGA</td><td>0,5 % (contadores concentrados) | 1,0 % (centralizaciones parciales)</td></tr>
           <tr><td>DI</td><td>1,5 % (usuario único CPM) | 1,0 % (concentrados) | 0,5 % (parciales)</td></tr>
-          <tr><td>Interiores</td><td>3 % viviendas y alumbrado | 5 % fuerza en otros usos (compensable con DI)</td></tr>
+          <tr><td>Interiores</td><td>3 % viviendas y alumbrado | 5 % fuerza en otros usos y C13 (compensable con DI)</td></tr>
         </tbody></table>
-        <h4 style="margin-top:12px;">CGP / CPM y Fusibles gG (i-DE MT 2.80.12 · Ed. 05)</h4>
+        <h4 style="margin-top:12px;">CGP / CPM y fusibles gG (i-DE MT 2.80.12 · ed. 05) ${renderNormChips(["bt13"])}</h4>
         <table class="data-table"><thead><tr><th>Elemento</th><th>Criterio normativo</th></tr></thead>
         <tbody>
           <tr><td>CPM (sin LGA)</td><td>NI 42.72.00: <code>CPM1-D2-M</code> (1F ≤ 63 A) / <code>CPM2-D4-M</code> (3F ≤ 63 A). Fusible gG ≥ Ib/IGA y ≤ Iadm(DI) (criterio MT: In ≤ 0,91·Iz).</td></tr>
@@ -3286,35 +3463,74 @@
         </tbody></table>`;
     } else if (tab === "bt25") {
       body.innerHTML = `
-        <h4>Circuitos interiores en viviendas (Guía-BT-25 Tablas 1 y B)</h4>
-        <table class="data-table"><thead><tr><th>Circuito</th><th>P toma</th><th>Fs</th><th>Fu</th><th>PIA</th><th>Máx. ptos</th><th>Secc.</th><th>Tubo</th><th>L máx (Tab. B)</th></tr></thead>
+        <h4>Circuitos interiores en viviendas (ITC-BT-25 Tabla 1 y Guía-BT-25 Tabla B) ${renderNormChips(["bt25", "bt52"])}</h4>
+        <table class="data-table"><thead><tr><th>Circuito</th><th>P prevista</th><th>Fs</th><th>Fu</th><th>PIA</th><th>Máx. tomas</th><th>Secc.</th><th>Tubo</th><th>L máx (Tab. B)</th></tr></thead>
         <tbody>
-          ${Object.entries(DATA.CIRCUITOS_BT25).map(([k, v]) => `<tr><td><strong>${k}</strong> · ${esc(v.nombre.replace(/^C\d+\s*·\s*/, ""))}</td><td>${v.pToma} W</td><td>${v.fs}</td><td>${v.fu}</td><td>${v.pia} A</td><td>${v.maxPtos}</td><td>${v.minSecc} mm²</td><td>Ø ${v.minTubo} mm</td><td>${v.lMaxB} m</td></tr>`).join("")}
-        </tbody></table>`;
+          ${Object.entries(DATA.CIRCUITOS_BT25).map(([k, v]) => `<tr><td><strong>${k}</strong> · ${esc(v.nombre.replace(/^C\d+\s*·\s*/, ""))}</td><td>${esc(v.pDisplay || (v.pToma + " W"))}</td><td>${esc(v.fsDisplay !== undefined ? v.fsDisplay : String(v.fs).replace(".", ","))}</td><td>${esc(v.fuDisplay !== undefined ? v.fuDisplay : String(v.fu).replace(".", ","))}</td><td>${esc(v.piaDisplay || (v.pia + " A"))}</td><td>${esc(v.maxPtosDisplay !== undefined ? v.maxPtosDisplay : v.maxPtos)}</td><td>${String(v.minSecc).replace(".", ",")} mm²</td><td>Ø ${v.minTubo} mm</td><td>${esc(v.lMaxBDisplay || (v.lMaxB + " m"))}</td></tr>`).join("")}
+        </tbody></table>
+        <p style="margin-top:8px;font-size:0.79rem;color:var(--text-secondary);">
+          <strong>Notas Tabla 1 ITC-BT-25:</strong> en <strong>C8</strong>, <strong>C9</strong> (5 750 W) y <strong>C11</strong> (2 300 W), <code>Fs</code>, <code>Fu</code> y el n.º máximo de tomas figuran como <code>–</code>, y la potencia indicada es la máxima prevista/permitida <strong>por circuito</strong> (no por toma).<br>
+          <strong>* C13 (recarga de vehículo eléctrico, Nota 10 → ITC-BT-52):</strong> referencia monofásica habitual de 3 680 W, Fs = 1, Fu = 1, PIA 16 A, máx. 1 toma/estación en 230 V, 2,5 mm² Cu, tubo Ø 20 mm, ΔU ≤ 5 %, diferencial exclusivo clase A (≤ 30 mA) y protección contra sobretensiones. (La Tabla 1 de la ITC-BT-52 contempla otros escalones monofásicos y trifásicos).
+        </p>`;
     } else if (tab === "bt21") {
       body.innerHTML = `
-        <h4>Diámetros mínimos de tubos empotrados (Guía-BT-21 Tabla 5)</h4>
+        <div class="alert alert-info" style="margin-top:0;">
+          <h4 style="margin:0 0 6px;">Criterio de verificación de <code>Iadm</code> y agrupamiento ${renderNormChips(["bt19"])}</h4>
+          <p style="margin:0 0 6px;font-size:0.83rem;">
+            Por respeto a los derechos de propiedad intelectual, esta aplicación <strong>no incluye tablas copiadas de normas UNE ni de fabricantes</strong>.
+            Para completar las Fases 4 y 5, consulta <code>Iadm</code> y <code>f_agrup</code> en:
+          </p>
+          <ul style="margin:0 0 6px 18px;font-size:0.82rem;">
+            <li>La ficha oficial de <strong>UNE-HD 60364-5-52</strong> (referencia de <strong>40 °C en aire / 25 °C enterrado</strong>).</li>
+            <li>Tu manual del REBT de clase (Paraninfo, Marcombo) o la documentación técnica aportada en el aula.</li>
+          </ul>
+          <p style="margin:0 0 6px;font-size:0.82rem;">
+            <strong>Procedimiento de verificación:</strong> calcula <code>Iz = floor(Iadm · f_agrup)</code> (redondeo conservador a la décima inferior) y comprueba <code>Ib ≤ In ≤ Iz</code> (en suministro único con CPM, además, fusible <code>In ≤ 0,91 · Iz</code>).
+          </p>
+          <p style="margin:0 0 6px;font-size:0.80rem;color:var(--warn-text);">
+            <strong>Aviso importante (40 °C vs. 30 °C):</strong> los valores vigentes de <code>UNE-HD 60364-5-52</code> (40 °C en aire) son inferiores a los de las antiguas tablas de la <code>Guía-BT-19</code> de 2009 a 30 °C. No mezcles ambas referencias.
+          </p>
+          <p style="margin:0;font-size:0.79rem;color:var(--text-secondary);">
+            <strong>Nota práctica sobre tramos cortos:</strong> el criterio orientativo de no aplicar reducción cuando los circuitos discurren paralelos menos de 2 m (p. ej., salidas de cuadro) figura en la <code>Guía-BT-19</code> (pág. 13), no en el texto literal del REBT ni en <code>UNE-HD 60364-5-52</code>.
+          </p>
+        </div>
+
+        <h4 style="margin-top:12px;">Diámetros mínimos de tubos empotrados (ITC-BT-21 · Guía-BT-21 Tabla 5) ${renderNormChips(["bt21", "bt20"])}</h4>
         <table class="data-table"><thead><tr><th>Sección unipolar</th><th>1 cond.</th><th>2 cond.</th><th>3 cond.</th><th>4 cond.</th><th>5 cond.</th></tr></thead>
         <tbody>
-          ${Object.entries(DATA.TUBO_EMPOTRADO_TAB5).map(([s, r]) => `<tr><td><strong>${s} mm²</strong></td><td>${r[1]} mm</td><td>${r[2]} mm</td><td>${r[3]} mm</td><td>${r[4]} mm</td><td>${r[5]} mm</td></tr>`).join("")}
+          ${Object.entries(DATA.TUBO_EMPOTRADO_TAB5).map(([s, r]) => `<tr><td><strong>${String(s).replace(".", ",")} mm²</strong></td><td>${r[1]} mm</td><td>${r[2]} mm</td><td>${r[3]} mm</td><td>${r[4]} mm</td><td>${r[5]} mm</td></tr>`).join("")}
         </tbody></table>
-        <p style="margin-top:8px;"><strong>Reglas adicionales BT-21:</strong> Si hay más conductores o secciones distintas, sección interior ≥ 3× (empotradas, Tab. 5), ≥ 2,5× (superficiales, Tab. 2) o ≥ 4× (enterradas, Tab. 9).</p>
-        <h4>Factores de agrupamiento (Guía-BT-19 Tabla E · Empotrados en paralelo ≥ 2 m)</h4>
-        <p>1 circuito: <strong>1,00</strong> | 2 circuitos: <strong>0,80</strong> | 3 circuitos: <strong>0,70</strong> | 4 circuitos: <strong>0,70</strong> | 6 circuitos: <strong>0,55</strong> | 9 circuitos: <strong>0,50</strong>.</p>`;
+
+        <h4 style="margin-top:12px;">Diámetros mínimos de tubos en superficie (ITC-BT-21 · Guía-BT-21 Tabla 2)</h4>
+        <table class="data-table"><thead><tr><th>Sección unipolar</th><th>1 cond.</th><th>2 cond.</th><th>3 cond.</th><th>4 cond.</th><th>5 cond.</th></tr></thead>
+        <tbody>
+          ${Object.entries(DATA.TUBO_SUPERFICIAL_TAB2).map(([s, r]) => `<tr><td><strong>${String(s).replace(".", ",")} mm²</strong></td><td>${r[1]} mm</td><td>${r[2]} mm</td><td>${r[3]} mm</td><td>${r[4]} mm</td><td>${r[5]} mm</td></tr>`).join("")}
+        </tbody></table>
+
+        <h4 style="margin-top:12px;">Diámetros mínimos de tubos enterrados (ITC-BT-21 · Guía-BT-21 Tabla 9)</h4>
+        <table class="data-table"><thead><tr><th>Sección</th><th>3 cond.</th><th>4 cond.</th><th>5 cond.</th><th>6 cond.</th></tr></thead>
+        <tbody>
+          ${Object.entries(DATA.TUBO_ENTERRADO_TAB9).map(([s, r]) => `<tr><td><strong>${String(s).replace(".", ",")} mm²</strong></td><td>${r[3]} mm</td><td>${r[4]} mm</td><td>${r[5]} mm</td><td>${r[6]} mm</td></tr>`).join("")}
+        </tbody></table>
+
+        <p style="margin-top:8px;font-size:0.81rem;"><strong>Reglas adicionales BT-21:</strong> si hay más conductores o secciones distintas, la sección interior del tubo será ≥ 3× la ocupada por los conductores (empotradas, Tabla 5), ≥ 2,5× (superficiales, Tabla 2) o ≥ 4× (enterradas, Tabla 9).</p>`;
     } else if (tab === "protecciones") {
       body.innerHTML = `
         <ul>
-          <li><strong>Cuadro CGMP (ITC-BT-17):</strong> Altura 1,4–2,0 m en viviendas (≥ 1,0 m locales). Envolvente mínimo <strong>IP30 / IK07</strong>. IGA omnipolar independiente con poder de corte <strong>≥ 4 500 A</strong>.</li>
-          <li><strong>Diferenciales y TT (ITC-BT-24 / BT-25):</strong> In(ID) ≥ In(IGA). Sensibilidad ≤ 30 mA en viviendas. <strong>Máximo 5 circuitos por diferencial</strong>. Condición TT: <strong>RA · Ia ≤ U</strong> (U = 50 V secos; <strong>24 V</strong> baños, garajes, húmedos/exteriores).</li>
-          <li><strong>Baños y duchas (ITC-BT-27):</strong> Vol. 0 (<strong>IPX7</strong>), Vol. 1 (<strong>IPX4</strong> / IPX5 hidromasaje), Vol. 2 (+0,60 m, <strong>IPX4</strong>), Vol. 3 (+2,40 m, <strong>IPX1</strong>, tomas con ID ≤ 30 mA). Obligatoria <strong>conexión equipotencial local suplementaria</strong>.</li>
-          <li><strong>Ensayos UNE 20-460 (BT-19 / CIE Bloque 04):</strong> Aislamiento a 500 Vcc <strong>≥ 0,5 MΩ</strong> entre conductores y con tierra; disparo ID ≤ 300 ms (IΔn) y ≤ 40 ms (5·IΔn).</li>
+          <li><strong>Cuadro CGMP (ITC-BT-17) ${renderNormChips(["bt17", "bt23"])}:</strong> altura 1,4–2,0 m en viviendas (≥ 1,0 m locales). Envolvente mínimo <strong>IP30 / IK07</strong>. IGA omnipolar independiente con poder de corte <strong>≥ 4 500 A</strong>.</li>
+          <li><strong>Diferenciales y TT (ITC-BT-18 / BT-24 / BT-25) ${renderNormChips(["bt18", "bt24", "bt33", "bt09"])}:</strong> In(ID) ≥ In(IGA). Sensibilidad ≤ 30 mA en viviendas. <strong>Máximo 5 circuitos por diferencial</strong>. Condición TT: <strong>RA · Ia ≤ U</strong>, con <strong>U = 24 V</strong> en local o emplazamiento conductor (p. ej., obras ITC-BT-33 apdo. 4.2 y alumbrado exterior ITC-BT-09 apdo. 10) y <strong>50 V</strong> en los demás casos. Un local húmedo o exterior no es conductor por sí mismo.</li>
+          <li><strong>Baños y duchas (ITC-BT-27) ${renderNormChips(["bt27"])}:</strong> vol. 0 (<strong>IPX7</strong>), vol. 1 (<strong>IPX4</strong> / IPX5 hidromasaje), vol. 2 (+0,60 m, <strong>IPX4</strong>), vol. 3 (+2,40 m, <strong>IPX1</strong>, tomas con ID ≤ 30 mA). Obligatoria <strong>conexión equipotencial local suplementaria</strong>.</li>
+          <li><strong>Ensayos UNE 20-460 (ITC-BT-19 / CIE bloque 04) ${renderNormChips(["bt19_aisl"])}:</strong> aislamiento a 500 Vcc <strong>≥ 0,5 MΩ</strong> entre conductores y con tierra; disparo ID ≤ 300 ms (IΔn) y ≤ 40 ms (5·IΔn).</li>
         </ul>`;
     } else if (tab === "glosario") {
       body.innerHTML = `<table class="data-table"><thead><tr><th>Sigla</th><th>Significado reglamentario</th></tr></thead><tbody>
         ${DATA.GLOSSARY.map(g => `<tr><td><strong>${esc(g.term)}</strong></td><td style="text-align:left;">${esc(g.desc)}</td></tr>`).join("")}
       </tbody></table>`;
     } else if (tab === "errores") {
-      body.innerHTML = `<ol>${DATA.TOP_10_ERRORS.map(e => `<li style="margin-bottom:6px;">${esc(e)}</li>`).join("")}</ol>`;
+      body.innerHTML = `<ol>${DATA.TOP_10_ERRORS.map((e, idx) => {
+        const refs = (DATA.TOP_10_REFS && DATA.TOP_10_REFS[idx]) || [];
+        return `<li style="margin-bottom:8px;">${esc(e)}${refs.length ? ` <span style="margin-left:4px;">${renderNormChips(refs)}</span>` : ""}</li>`;
+      }).join("")}</ol>`;
     }
   }
 
@@ -3437,6 +3653,11 @@
     if (headerVer) headerVer.textContent = APP_VERSION;
     const footerVer = document.getElementById("footer-version");
     if (footerVer) footerVer.textContent = APP_VERSION;
+    const reviewDate = DATA.NORMATIVE_REVIEW_DATE || "2026-12-30";
+    const homeReviewEl = document.getElementById("home-review-date");
+    if (homeReviewEl) homeReviewEl.textContent = reviewDate;
+    const footerReviewEl = document.getElementById("footer-review-date");
+    if (footerReviewEl) footerReviewEl.textContent = reviewDate;
 
     renderResumeButton();
     updateHeaderUI();
@@ -3453,10 +3674,101 @@
     document.getElementById("btn-start-free").addEventListener("click", startFreeCase);
     document.getElementById("btn-home").addEventListener("click", showModeScreen);
 
-    // Modal Chuleta
+    // Modal Chuleta y Modal Normativa (pila de modales para Escape)
     const modal = document.getElementById("chuleta-modal");
     const closeModalBtn = document.getElementById("btn-close-chuleta");
     let lastModalTrigger = null;
+
+    const normDialog = document.getElementById("normativa-modal");
+    const normTitleEl = document.getElementById("normativa-modal-title");
+    const normBodyEl = document.getElementById("normativa-body");
+    const normBoeLink = document.getElementById("normativa-boe-link");
+    const closeNormBtn = document.getElementById("btn-close-normativa");
+    const closeNormFooterBtn = document.getElementById("btn-close-normativa-footer");
+    let lastNormTrigger = null;
+
+    function openNormativaModal(refId, triggerEl, preserveTrigger) {
+      const ref = DATA.NORMATIVA_REFS && DATA.NORMATIVA_REFS[refId];
+      if (!ref || !normDialog) return;
+      if (!preserveTrigger) {
+        lastNormTrigger = triggerEl || document.activeElement;
+      }
+      if (normTitleEl) {
+        normTitleEl.textContent = `${ref.itc} (${ref.apartado}) · ${ref.titulo}`;
+      }
+      if (normBodyEl) {
+        const keyList = (ref.puntosClave || []).map(p => `<li>${esc(p)}</li>`).join("");
+        const relatedChips = (ref.relacionadas || [])
+          .map(rid => {
+            const rel = DATA.NORMATIVA_REFS && DATA.NORMATIVA_REFS[rid];
+            return rel ? `<button type="button" class="norm-chip" data-norm-switch="${esc(rid)}">${esc(rel.itc)}</button>` : "";
+          })
+          .join("");
+        normBodyEl.innerHTML = `
+          <div class="normativa-meta">
+            <span class="normativa-meta-pill">${esc(ref.itc)}</span>
+            <span class="normativa-meta-pill">${esc(ref.apartado)}</span>
+            <span class="normativa-meta-pill">Código BOE · pág. ${esc(ref.paginaBoe)}</span>
+          </div>
+          <p style="margin:0;">${esc(ref.resumen)}</p>
+          ${keyList ? `<div class="normativa-section"><h3>Puntos clave vigentes</h3><ul>${keyList}</ul></div>` : ""}
+          ${ref.notaDocente ? `<div class="normativa-note"><strong>Nota docente:</strong> ${esc(ref.notaDocente)}</div>` : ""}
+          ${relatedChips ? `<div class="normativa-related"><span>Referencias relacionadas:</span>${relatedChips}</div>` : ""}
+        `;
+        normBodyEl.scrollTop = 0;
+      }
+      if (normBoeLink) {
+        normBoeLink.setAttribute("href", ref.urlBoe);
+        normBoeLink.textContent = `Abrir pág. ${ref.paginaBoe} en el BOE oficial ↗`;
+      }
+      if (!normDialog.open && typeof normDialog.showModal === "function") {
+        normDialog.showModal();
+      }
+      if (closeNormBtn && typeof closeNormBtn.focus === "function") {
+        closeNormBtn.focus({ preventScroll: true });
+      }
+    }
+
+    function closeNormativaModal() {
+      if (normDialog && normDialog.open) {
+        normDialog.close();
+      }
+    }
+
+    if (normDialog) {
+      normDialog.addEventListener("close", () => {
+        if (lastNormTrigger && lastNormTrigger.isConnected && typeof lastNormTrigger.focus === "function") {
+          lastNormTrigger.focus({ preventScroll: true });
+        }
+        lastNormTrigger = null;
+      });
+      // Respaldo de cierre al pulsar fuera cuando el navegador no soporta closedby="any"
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        const isOutside = (ev) => {
+          const r = normDialog.getBoundingClientRect();
+          return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        normDialog.addEventListener("pointerdown", (ev) => { pressedOutside = isOutside(ev); });
+        normDialog.addEventListener("pointerup", (ev) => { if (pressedOutside && isOutside(ev)) closeNormativaModal(); });
+      }
+    }
+    if (closeNormBtn) closeNormBtn.addEventListener("click", closeNormativaModal);
+    if (closeNormFooterBtn) closeNormFooterBtn.addEventListener("click", closeNormativaModal);
+
+    document.addEventListener("click", (ev) => {
+      const switchBtn = ev.target.closest("[data-norm-switch]");
+      if (switchBtn) {
+        ev.preventDefault();
+        openNormativaModal(switchBtn.dataset.normSwitch, null, true);
+        return;
+      }
+      const refBtn = ev.target.closest("[data-norm-ref]");
+      if (refBtn) {
+        ev.preventDefault();
+        openNormativaModal(refBtn.dataset.normRef, refBtn, false);
+      }
+    });
 
     function setActiveChuletaTab(tabName) {
       document.querySelectorAll("#chuleta-tabs .modal-tab").forEach(x => {
@@ -3470,7 +3782,7 @@
     function closeChuletaModal() {
       modal.classList.remove("open");
       if (lastModalTrigger && typeof lastModalTrigger.focus === "function") {
-        lastModalTrigger.focus();
+        lastModalTrigger.focus({ preventScroll: true });
       }
       lastModalTrigger = null;
     }
@@ -3484,9 +3796,14 @@
     closeModalBtn.addEventListener("click", closeChuletaModal);
     modal.addEventListener("click", (e) => { if (e.target === modal) closeChuletaModal(); });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && modal.classList.contains("open")) {
-        e.preventDefault();
-        closeChuletaModal();
+      if (e.key === "Escape") {
+        if (normDialog && normDialog.open) {
+          e.preventDefault();
+          closeNormativaModal();
+        } else if (modal.classList.contains("open")) {
+          e.preventDefault();
+          closeChuletaModal();
+        }
       }
     });
     document.querySelectorAll("#chuleta-tabs .modal-tab").forEach(t => {

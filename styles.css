@@ -530,7 +530,7 @@ table.data-table {
 }
 table.data-table.table-medium { min-width: 640px; }
 table.data-table.table-wide { min-width: 860px; }
-table.data-table.table-circuits { min-width: 1180px; }
+table.data-table.table-circuits { min-width: 1320px; }
 table.data-table.table-sticky-first th:first-child,
 table.data-table.table-sticky-first td:first-child {
   position: sticky;
@@ -578,6 +578,26 @@ table.data-table tr.row-total td {
 
 .alert ul { margin: 6px 0 0 18px; padding: 0; }
 .alert li { margin-bottom: 3px; }
+
+.disclaimer-box {
+  margin: 10px 0 14px;
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+.disclaimer-box ul {
+  margin: 5px 0 0 18px;
+}
+
+.iz-live-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--clm-blue);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.iz-live-tag.invalid {
+  color: var(--err-text);
+}
 
 /* Hint Box */
 .hint-panel {
@@ -749,6 +769,160 @@ table.data-table tr.row-total td {
   padding: 16px 18px;
   overflow-y: auto;
   font-size: 0.85rem;
+}
+
+/* Chips y modal nativo de consulta normativa (BOE REBT) */
+.norm-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  vertical-align: middle;
+}
+.norm-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--info-border);
+  background: var(--info-bg);
+  color: var(--info-text);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.norm-chip:hover {
+  background: var(--light-blue);
+  border-color: var(--clm-blue);
+  color: var(--navy);
+}
+.norm-chip:focus-visible {
+  outline: 2px solid var(--clm-blue);
+  outline-offset: 2px;
+}
+
+dialog.normativa-dialog {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.34);
+  max-width: calc(100vw - 24px);
+  max-height: 88vh;
+  max-height: 88dvh;
+  width: min(760px, calc(100vw - 24px));
+  overflow: hidden;
+}
+dialog.normativa-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.normativa-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.normativa-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.62);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.normativa-dialog-inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 88vh;
+  max-height: 88dvh;
+}
+.normativa-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #ffffff;
+}
+.normativa-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.normativa-meta-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--light-blue);
+  border: 1px solid var(--border);
+  color: var(--navy);
+}
+.normativa-section {
+  margin-top: 10px;
+}
+.normativa-section h3 {
+  margin: 0 0 6px;
+  font-size: 0.86rem;
+  color: var(--navy);
+}
+.normativa-section ul {
+  margin: 4px 0 0 18px;
+  padding: 0;
+}
+.normativa-section li {
+  margin-bottom: 4px;
+}
+.normativa-note {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  border-left: 4px solid var(--clm-blue);
+  color: var(--info-text);
+  font-size: 0.82rem;
+}
+.normativa-related {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.normativa-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--surface-sub);
+  border-top: 1px solid var(--border);
+}
+.normativa-boe-note {
+  font-size: 0.75rem;
+  color: var(--muted);
+  flex: 1 1 260px;
+  line-height: 1.35;
+}
+.normativa-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+a.btn {
+  text-decoration: none;
 }
 
 /* Report Box */
@@ -1048,6 +1222,11 @@ table.data-table tr.row-total td {
     font-size: 16px;
   }
   .modal-box { max-height: 92dvh; border-radius: 10px; }
+  dialog.normativa-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: 92dvh; border-radius: 10px; }
+  .normativa-dialog-inner { max-height: 92dvh; }
+  .normativa-footer { flex-direction: column; align-items: stretch; padding: 10px 12px; }
+  .normativa-footer-actions { width: 100%; }
+  .normativa-footer-actions .btn { flex: 1 1 auto; justify-content: center; min-height: 38px; }
   .modal-tabs {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -1095,6 +1274,17 @@ table.data-table tr.row-total td {
   border-radius: 999px;
   font-size: 0.71rem;
   color: #CBD5E1;
+}
+.license-footer .footer-disclaimer {
+  margin: 0 0 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--surface-sub);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  text-align: left;
 }
 .license-footer .footer-license {
   margin: 0;
@@ -1168,7 +1358,7 @@ table.data-table tr.row-total td {
     --code-bg: rgba(15, 23, 42, 0.06);
   }
   html, body { background: #ffffff !important; color: #1E293B !important; }
-  .no-print, .stepper-wrap, .app-header, .phase-footer, .modal-backdrop, .pwa-update-banner, .table-scroll-hint { display: none !important; }
+  .no-print, .stepper-wrap, .app-header, .phase-footer, .modal-backdrop, dialog, .normativa-dialog, .norm-chip, .pwa-update-banner, .table-scroll-hint { display: none !important; }
   .license-footer { background: #ffffff; color: #334155; border-top: 1px solid #94A3B8; margin: 14px 0 0; padding: 8px 0; page-break-inside: avoid; }
   .footer-academic { background: #ffffff; color: #334155; border: 1px solid #CBD5E1; margin-bottom: 6px; }
   .license-footer .tag-no-real { background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; }

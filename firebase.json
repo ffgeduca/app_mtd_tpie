@@ -11,13 +11,16 @@
       "wrangler.json",
       "README.md",
       "ARCHITECTURE.md",
+      "AGENTS.md",
+      "FUENTES.md",
       "LICENSE",
       "dist",
       "dist/**",
       "firebase-debug.log",
       "firebase-debug.*.log",
       "ejemplos_alumnos",
-      "ejemplos_alumnos/**"
+      "ejemplos_alumnos/**",
+      "CHANGELOG.md"
     ],
     "cleanUrls": true,
     "trailingSlash": false,
