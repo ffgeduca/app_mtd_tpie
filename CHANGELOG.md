@@ -8,9 +8,9 @@ Historial consolidado de cambios del **Asistente interactivo MTD y CIE · Castil
 
 ## `v0.2.0-alpha.1` · 2026-12-30
 
-### Enfoque normativo sin tablas UNE incrustadas
-- Eliminadas del código y de la chuleta las tablas de intensidades máximas admisibles y factores de agrupamiento procedentes de normas técnicas de terceros.
-- Nuevos campos en fase 4 (`Iadm` de la derivación individual) y fase 5 (`Iadm` y `f_agrup` por circuito) para que el alumnado consulte `UNE-HD 60364-5-52` o su manual del REBT de clase y la aplicación valide `Iz` (con redondeo conservador a la décima inferior), la coordinación térmica (`Ib ≤ In ≤ Iz`) y la trazabilidad en el informe final.
+### Consulta externa de `Iadm` y `f_agrup`
+- Sustituida la referencia fija a la antigua `Guía-BT-19` (2009) por un flujo guiado en fase 4 (`Iadm` de la derivación individual) y fase 5 (`Iadm` y `f_agrup` por circuito).
+- El alumnado consulta la intensidad máxima admisible y el factor de agrupamiento en la norma vigente `UNE-HD 60364-5-52` o en su manual del REBT de clase, y la aplicación valida `Iz` (con redondeo conservador a la décima inferior), la coordinación térmica (`Ib ≤ In ≤ Iz`) y la trazabilidad en el informe final.
 - Salto a esquema de estado `v3` con migración retroactiva garantizada para `localStorage` (`mtd_clm_tpie_app_v1`) y archivos `.json` de versiones previas.
 
 ### Correcciones reglamentarias del REBT y visor de referencias BOE
