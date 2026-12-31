@@ -2,7 +2,15 @@
 
 > Autoría y licencia: **ffgeduca · PolyForm Noncommercial 1.0.0 (código) y CC BY-NC-SA 4.0 (documentación)** (ver [LICENSE](LICENSE), [LICENSE-CODE](LICENSE-CODE), [LICENSE-DOCS](LICENSE-DOCS) y [README.md](README.md)).
 
-Historial consolidado de cambios del **Asistente interactivo MTD y CIE · Castilla-La Mancha (REBT)**. Las *pre-releases* preliminares de la serie `0.1.0-alpha` se han retirado de la pestaña de descargas para evitar el uso accidental de versiones anteriores, conservando aquí su evolución completa.
+Historial consolidado de cambios del **Asistente interactivo MTD y CIE · Castilla-La Mancha (REBT)**. Las *pre-releases* anteriores (`0.1.0-alpha` y `v0.2.0-alpha.1`) se han retirado de la pestaña de descargas para evitar el uso accidental de versiones previas, conservando aquí su evolución completa.
+
+---
+
+## `v0.2.0-alpha.2` · 2026-12-31
+
+- Adopción del esquema de licencia dual de `ffgeduca`: **PolyForm Noncommercial 1.0.0** (`LICENSE-CODE`) para el código fuente y **CC BY-NC-SA 4.0** (`LICENSE-DOCS`) para la documentación, manteniendo el índice informativo `LICENSE` y la cláusula de exclusión de derechos de terceros (`UNE` / `IEC`, editoriales y fabricantes).
+- Mejoras de documentación: exclusión de soluciones docentes del repositorio público con correo de contacto para profesorado (`info@ffgeduca.org`) y redacción depurada sobre la consulta externa de `Iadm`.
+- Exclusión de `LICENSE-CODE` y `LICENSE-DOCS` de los despliegues web (`.assetsignore` y `firebase.json`), actualización de versión y caché del Service Worker (`v0.2.0-alpha.2`) y regeneración del paquete autocontenido `dist/Asistente_MTD_CIE_CLM_Alumnos.html`.
 
 ---
 

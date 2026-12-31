@@ -103,7 +103,7 @@ Si modificas validaciones, fórmulas o pantallas, conserva siempre estos invaria
 - Tras regenerar, verificar que no existen cadenas `</script` o `</style` residuales dentro del código inyectado y comprobar su apertura directa por `file://` sin errores de consola.
 
 ### 5.2. Estructura de `state`, versionado y compatibilidad retroactiva
-- **Identificador de versión y esquema:** `APP_VERSION` (`v0.2.0-alpha.1`) y `STATE_SCHEMA_VERSION` (`3`) quedan visibles en cabecera (`#app-version-pill`), pie/impresión (`#footer-version`), informe final (`7.3` + `buildDocxReportTexts()`) y archivos `.json` exportados (`appVersion`, `createdWithVersion`, `importedFromVersion`, `schemaVersion`, `exportedAt`). La fecha de última revisión normativa (`DATA.NORMATIVE_REVIEW_DATE = "2026-12-30"`) se muestra en la pantalla de inicio, el pie e informe final.
+- **Identificador de versión y esquema:** `APP_VERSION` (`v0.2.0-alpha.2`) y `STATE_SCHEMA_VERSION` (`3`) quedan visibles en cabecera (`#app-version-pill`), pie/impresión (`#footer-version`), informe final (`7.3` + `buildDocxReportTexts()`) y archivos `.json` exportados (`appVersion`, `createdWithVersion`, `importedFromVersion`, `schemaVersion`, `exportedAt`). La fecha de última revisión normativa (`DATA.NORMATIVE_REVIEW_DATE = "2026-12-30"`) se muestra en la pantalla de inicio, el pie e informe final.
 - **Nuevos campos de verificación declarada (`diIadmA`, `iadmA`, `agrup`, `fAgrup`):**
   - `state.enlace.diIadmA`: intensidad máxima admisible de la DI (A) consultada por el alumno (`""` por defecto).
   - `state.circuits[i].iadmA`: intensidad máxima admisible del circuito (A) consultada por el alumno (`""` por defecto).
@@ -126,7 +126,7 @@ Si modificas validaciones, fórmulas o pantallas, conserva siempre estos invaria
 
 ### 5.4. Versionado semántico y publicación de *releases* (`gh`)
 - Seguir versionado semántico (`vMAJOR.MINOR.PATCH` con sufijos `-alpha.N` o `-beta.N` durante el desarrollo y contraste).
-- Cada cambio publicado debe incrementar `v0.1.0-alpha.x` de forma coherente en `app.js` (`APP_VERSION`), `sw.js` (`CACHE_VERSION`), `index.html` (`#app-version-pill` y `#footer-version`) y `README.md`, regenerar `dist/Asistente_MTD_CIE_CLM_Alumnos.html` y crear/actualizar el tag y *pre-release* en GitHub.
+- Cada cambio publicado debe incrementar `v0.2.0-alpha.x` de forma coherente en `app.js` (`APP_VERSION`), `sw.js` (`CACHE_VERSION`), `index.html` (`#app-version-pill` y `#footer-version`) y `README.md`, regenerar `dist/Asistente_MTD_CIE_CLM_Alumnos.html` y crear/actualizar el tag y *pre-release* en GitHub.
 - Al cerrar un hito o revisión diferenciada, crear una etiqueta y *pre-release* nuevo en `main` con `gh release create <tag> dist/Asistente_MTD_CIE_CLM_Alumnos.html --prerelease --title "<título>" --notes "<notas>"`.
 - Usar `gh release upload <tag> dist/Asistente_MTD_CIE_CLM_Alumnos.html --clobber` únicamente para sustituir el paquete adjunto dentro de una misma etiqueta en revisión sin crear un corte de versión nuevo.
 

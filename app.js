@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "v0.2.0-alpha.1";
+  const APP_VERSION = "v0.2.0-alpha.2";
   const STATE_SCHEMA_VERSION = 3;
   const STORAGE_KEY = "mtd_clm_tpie_app_v1";
   const THEME_STORAGE_KEY = "mtd_clm_tpie_theme_v1";
