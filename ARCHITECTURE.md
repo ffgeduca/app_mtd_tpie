@@ -1,8 +1,8 @@
-# Guía de Arquitectura y Mantenimiento (`app_mtd_tpie`)
+# Guía de arquitectura y mantenimiento (`app_mtd_tpie`)
 
-> Autoría y licencia: **ffgeduca · CC BY-NC-SA 4.0** (ver [LICENSE](LICENSE) y [README.md](README.md)).
+> Autoría y licencia: **ffgeduca · PolyForm Noncommercial 1.0.0 (código) y CC BY-NC-SA 4.0 (documentación)** (ver [LICENSE](LICENSE), [LICENSE-CODE](LICENSE-CODE), [LICENSE-DOCS](LICENSE-DOCS) y [README.md](README.md)).
 
-Este documento describe la arquitectura interna, las decisiones técnicas y los puntos de mantenimiento del **Asistente Interactivo MTD y CIE · Castilla-La Mancha (REBT)** para facilitar futuras ampliaciones docentes sin romper la compatibilidad *offline* ni la coherencia normativa.
+Este documento describe la arquitectura interna, las decisiones técnicas y los puntos de mantenimiento del **Asistente interactivo MTD y CIE · Castilla-La Mancha (REBT)** para facilitar futuras ampliaciones docentes sin romper la compatibilidad *offline* ni la coherencia normativa.
 
 ---
 
@@ -132,7 +132,7 @@ Si modificas validaciones, fórmulas o pantallas, conserva siempre estos invaria
 
 ### 5.5. Despliegue web en Cloudflare Workers y Firebase Hosting (`mtd-jccm`)
 - **Despliegue y guía para agentes:** `AGENTS.md` documenta las reglas de mantenimiento para agentes y colaboradores (cero dependencias, orden de scripts, invariantes de cálculo, consulta externa de `Iadm` sin tablas UNE, norma RAE de mayúsculas y regeneración de `dist/`).
-- **Principio de separación web vs. *offline*:** tanto Cloudflare Workers Static Assets (`wrangler.jsonc` + `.assetsignore`) como Firebase Hosting (`firebase.json` + `.firebaserc`) publican únicamente los archivos de la aplicación web en la raíz (`index.html`, `styles.css`, `rebt_data.js`, `unifilar.js`, `app.js`, `manifest.webmanifest`, `sw.js` e `icons/`), excluyendo expresamente `dist/Asistente_MTD_CIE_CLM_Alumnos.html`, la documentación (`.md`, incluidas `AGENTS.md` y `FUENTES.md`, y `LICENSE`), los archivos de configuración y `.github/`.
+- **Principio de separación web vs. *offline*:** tanto Cloudflare Workers Static Assets (`wrangler.jsonc` + `.assetsignore`) como Firebase Hosting (`firebase.json` + `.firebaserc`) publican únicamente los archivos de la aplicación web en la raíz (`index.html`, `styles.css`, `rebt_data.js`, `unifilar.js`, `app.js`, `manifest.webmanifest`, `sw.js` e `icons/`), excluyendo expresamente `dist/Asistente_MTD_CIE_CLM_Alumnos.html`, la documentación (`.md`, incluidas `AGENTS.md` y `FUENTES.md`, y `LICENSE`, `LICENSE-CODE` y `LICENSE-DOCS`), los archivos de configuración y `.github/`.
 - **Cloudflare Workers (`mtd-jccm`):** `wrangler.jsonc` declara `"name": "mtd-jccm"`, fecha de compatibilidad actual, observabilidad/trazas activadas y `assets.directory = "."` con `not_found_handling = "single-page-application"`. Al vincular el repositorio con *Workers Builds*, el Worker en el panel de Cloudflare debe llamarse exactamente `mtd-jccm` para coincidir con `wrangler.jsonc` al ejecutar `npx wrangler deploy`.
 - **Firebase Hosting (`mtd-jccm`):** `.firebaserc` fija el proyecto por defecto `mtd-jccm` y `firebase.json` establece `public: "."`, reescritura SPA hacia `/index.html` y `Cache-Control: public, max-age=0, must-revalidate` en `html|js|css` para evitar desfases de caché en archivos sin *hash*. La automatización reside en `.github/workflows/firebase-hosting-merge.yml` (canal `live` en `main`) y `.github/workflows/firebase-hosting-pull-request.yml` (canales de vista previa en PR), requiriendo el secreto `FIREBASE_SERVICE_ACCOUNT_MTD_JCCM` en GitHub.
 

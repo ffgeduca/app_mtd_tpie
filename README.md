@@ -43,7 +43,7 @@ Diseñado para el módulo profesional **Técnicas y Procesos en Instalaciones El
 - `wrangler.jsonc` y `.assetsignore`: configuración de despliegue de la versión multiarchivo en Cloudflare Workers (`mtd-jccm`), excluyendo `dist/` y la documentación.
 - `firebase.json`, `.firebaserc` y `.github/workflows/`: configuración de despliegue en Firebase Hosting (`mtd-jccm`) y automatización mediante GitHub Actions.
 - `.gitignore`: exclusión de cachés locales, logs de CLI y archivos temporales sin ignorar `dist/`.
-- `LICENSE`: texto completo de la licencia abierta **CC BY-NC-SA 4.0**.
+- `LICENSE`, `LICENSE-CODE` y `LICENSE-DOCS`: índice informativo de licencias y textos oficiales íntegros de **PolyForm Noncommercial License 1.0.0** (código y scripts) y **CC BY-NC-SA 4.0** (documentación, guías, diseño, iconos y material didáctico).
 
 ---
 
@@ -74,12 +74,17 @@ Para preservar la utilidad didáctica de la herramienta en el aula, este reposit
 
 ## Autoría y licencia
 
-Publicado por **ffgeduca** bajo licencia **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**.
+Autoría: **ffgeduca** ([https://ffgeduca.org](https://ffgeduca.org)).
 
-- **Reconocimiento (BY):** debes citar adecuadamente la autoría (`ffgeduca`), enlazar a la licencia e indicar si se han realizado modificaciones.
-- **No comercial (NC):** no se permite el uso de este material ni de sus derivados con fines comerciales.
-- **Compartir igual (SA):** si remezclas, adaptas o construyes sobre este material, debes distribuir tu contribución bajo la misma licencia **CC BY-NC-SA 4.0**.
+Este repositorio aplica un esquema de licencia dual según el tipo de contenido:
 
-**Exclusión de derechos de terceros:** la licencia **CC BY-NC-SA 4.0** se aplica exclusivamente al código fuente y a los materiales didácticos originales de **ffgeduca**. Este repositorio no incluye ni concede derechos ni autoriza obras derivadas sobre textos o tablas de normas técnicas de terceros (`UNE` / `IEC`), publicaciones editoriales ni documentación de fabricantes.
+- **Código fuente y scripts originales:** **PolyForm Noncommercial License 1.0.0** (ver [`LICENSE-CODE`](LICENSE-CODE)).
+- **Documentación, guías, diseño, iconos y material didáctico original:** **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)** (ver [`LICENSE-DOCS`](LICENSE-DOCS)).
 
-Consulta el texto legal completo en: [https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es)
+El uso personal, el uso docente en aulas y centros educativos sin ánimo de lucro, así como el uso por familias, personas cuidadoras y asociaciones sin ánimo de lucro reales está permitido sin pedir permiso, reconociendo siempre la autoría (`ffgeduca`).
+
+Queda prohibido cualquier uso comercial o lucrativo, incluida su integración o uso en academias privadas, cursos o temarios de pago, preparación remunerada de oposiciones y la presentación del material como obra propia sin atribución, reservándose el autor las acciones legales oportunas frente a usos no autorizados.
+
+**Exclusión de derechos de terceros:** las licencias **PolyForm Noncommercial License 1.0.0** y **CC BY-NC-SA 4.0** se aplican exclusivamente al código fuente y a los materiales didácticos originales de **ffgeduca**. Este repositorio no incluye ni concede derechos ni autoriza obras derivadas sobre textos o tablas de normas técnicas de terceros (`UNE` / `IEC`), publicaciones editoriales ni documentación de fabricantes.
+
+Este resumen tiene carácter meramente informativo y, a efectos legales, prevalece el texto íntegro de [`LICENSE-CODE`](LICENSE-CODE) y [`LICENSE-DOCS`](LICENSE-DOCS).

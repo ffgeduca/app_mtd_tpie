@@ -1,42 +1,32 @@
-================================================================================
-Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
-(CC BY-NC-SA 4.0)
-================================================================================
+Licencias de este repositorio
+=============================
 
-Autoría / Reconocimiento: ffgeduca
+Autoría: ffgeduca (https://ffgeduca.org)
+Proyecto: Asistente interactivo MTD y CIE · Castilla-La Mancha (REBT)
 
-Este proyecto, su código fuente y su documentación educativa asociada se
-distribuyen bajo la licencia Creative Commons Atribución-NoComercial-
-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0).
+Este repositorio utiliza un esquema de licencia dual según el tipo de archivo:
 
-Usted es libre de:
-  * Compartir: copiar y redistribuir el material en cualquier medio o formato.
-  * Adaptar: remezclar, transformar y construir a partir del material.
+1. Código fuente y scripts originales:
+   Se rigen por la licencia **PolyForm Noncommercial License 1.0.0**.
+   Texto oficial íntegro en el archivo `LICENSE-CODE`
+   (https://polyformproject.org/licenses/noncommercial/1.0.0/).
 
-Bajo las siguientes condiciones:
-  * Reconocimiento (BY): debe reconocer adecuadamente la autoría (ffgeduca),
-    proporcionar un enlace a la licencia e indicar si se han realizado cambios.
-    Puede hacerlo de cualquier manera razonable, pero no de una manera que
-    sugiera que el licenciante le respalda o respalda el uso que hace usted.
-  * No comercial (NC): no puede utilizar el material para una finalidad
-    comercial.
-  * Compartir igual (SA): si remezcla, transforma o crea a partir del material,
-    debe difundir sus contribuciones bajo la misma licencia que el original.
+2. Documentación, guías, diseño, iconos y material didáctico original:
+   Se rigen por la licencia **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**.
+   Texto oficial íntegro en el archivo `LICENSE-DOCS`
+   (https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es).
+
+Exclusión de derechos de terceros:
+  Las licencias PolyForm Noncommercial License 1.0.0 y CC BY-NC-SA 4.0 se
+  aplican exclusivamente al código fuente y a los materiales didácticos
+  originales de ffgeduca. Este repositorio no incluye ni concede derechos ni
+  autoriza obras derivadas sobre textos o tablas de normas técnicas de terceros
+  (UNE / IEC), publicaciones editoriales ni documentación de fabricantes.
 
 Sin garantías adicionales:
   Este material se ofrece con fines estrictamente docentes y formativos, sin
   garantías de ningún tipo.
 
-Exclusión de derechos de terceros:
-  La licencia CC BY-NC-SA 4.0 se aplica exclusivamente al código fuente y a los
-  materiales didácticos originales de ffgeduca. Este repositorio no incluye ni
-  concede derechos ni autoriza obras derivadas sobre textos o tablas de normas
-  técnicas de terceros (UNE / IEC), publicaciones editoriales ni documentación
-  de fabricantes.
-
-Enlaces oficiales de referencia:
-  * Resumen de la licencia (español):
-    https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es
-  * Texto legal completo (Creative Commons Legal Code):
-    https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
-================================================================================
+Aviso legal:
+  Este archivo es un índice meramente informativo. A efectos legales, prevalecen
+  los textos íntegros de `LICENSE-CODE` y `LICENSE-DOCS`.

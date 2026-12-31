@@ -36,6 +36,7 @@ Antes de modificar validaciones o formularios, conserva siempre estos invariante
 - **Trazabilidad en `FUENTES.md`:** cualquier constante o tabla añadida a `rebt_data.js` debe registrarse en `FUENTES.md` indicando fuente oficial, apartado/tabla, fecha de consulta (`NORMATIVE_REVIEW_DATE`) y clasificación (`reproducible BOE`, `enlace/paráfrasis guía ministerial` o `solo citable UNE/distribuidora`).
 - **Reglamento vigente:** contrastar los textos legales contra el código electrónico consolidado del REBT (RD 842/2002) en el BOE (`NORMATIVA_REFS`). Diferenciar siempre el texto literal del REBT de las notas orientativas de las guías técnicas (p. ej., la mención a `< 2 m` en paralelo de la Guía-BT-19 pág. 13) y de las prácticas habituales (p. ej., `RZ1-K 0,6/1 kV` en bandeja).
 - **Prohibición de borradores:** está prohibido utilizar borradores normativos futuros o no vigentes para cálculos, validaciones o textos visibles al alumnado.
+- **Esquema de licencia dual (`ffgeduca`):** el código fuente y los scripts originales se rigen por **PolyForm Noncommercial License 1.0.0** (`LICENSE-CODE`); la documentación, guías, diseño, iconos y material didáctico original se rigen por **CC BY-NC-SA 4.0** (`LICENSE-DOCS`), con índice informativo en `LICENSE` y exclusión expresa de derechos de terceros (`UNE` / `IEC`, editoriales y fabricantes).
 
 ## 5. Norma ortográfica RAE de mayúsculas
 
@@ -48,4 +49,4 @@ Todos los textos visibles, títulos, pestañas, botones, comentarios nuevos y do
   - `node --check rebt_data.js && node --check unifilar.js && node --check app.js`
   - Comprobar el balance de etiquetas `<style>`/`</style>` y `<script>`/`</script>` en `dist/Asistente_MTD_CIE_CLM_Alumnos.html` y la ausencia de referencias rotas (`href="./"`, `src="./"`, `Guia REBT`).
   - Validar la coherencia `Ib ≤ PIA ≤ Iz` (con `Iadm` y `f_agrup` declarados por el alumno) y la migración `migrateState()` en todos los supuestos guiados.
-- **Separación web vs. *offline*:** la documentación (`README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `FUENTES.md`, `LICENSE`) y el paquete `dist/` deben permanecer excluidos de los despliegues web en Cloudflare Workers (`.assetsignore`) y Firebase Hosting (`firebase.json`).
+- **Separación web vs. *offline*:** la documentación (`README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `FUENTES.md`, `LICENSE`, `LICENSE-CODE`, `LICENSE-DOCS`) y el paquete `dist/` deben permanecer excluidos de los despliegues web en Cloudflare Workers (`.assetsignore`) y Firebase Hosting (`firebase.json`).

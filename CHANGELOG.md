@@ -1,6 +1,6 @@
 # Registro de cambios (`app_mtd_tpie`)
 
-> Autoría y licencia: **ffgeduca · CC BY-NC-SA 4.0** (ver [LICENSE](LICENSE) y [README.md](README.md)).
+> Autoría y licencia: **ffgeduca · PolyForm Noncommercial 1.0.0 (código) y CC BY-NC-SA 4.0 (documentación)** (ver [LICENSE](LICENSE), [LICENSE-CODE](LICENSE-CODE), [LICENSE-DOCS](LICENSE-DOCS) y [README.md](README.md)).
 
 Historial consolidado de cambios del **Asistente interactivo MTD y CIE · Castilla-La Mancha (REBT)**. Las *pre-releases* preliminares de la serie `0.1.0-alpha` se han retirado de la pestaña de descargas para evitar el uso accidental de versiones anteriores, conservando aquí su evolución completa.
 

@@ -1,7 +1,7 @@
 /* ============================================================================
  * Asistente Interactivo MTD y CIE Castilla-La Mancha (7 Fases Progresivas)
  * Práctica docente · 1.º CFGS SEA (TPIE) · IES Justo Millán (Hellín, CLM)
- * ffgeduca · CC BY-NC-SA 4.0
+ * ffgeduca · PolyForm Noncommercial 1.0.0
  * ========================================================================== */
 
 (function () {
